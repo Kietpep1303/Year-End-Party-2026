@@ -1,0 +1,16 @@
+# Dependencies, builds and local files of both apps (each app has its own .gitignore too).
+node_modules/
+dist/
+.next/
+*.log
+*.tsbuildinfo
+
+# Secrets: only the .env.example files are committed.
+.env
+.env.*
+!.env.example
+
+# Local test runs and editor/agent state.
+.playwright-mcp/
+.claude/
+.DS_Store

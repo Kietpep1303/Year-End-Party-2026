@@ -1,0 +1,381 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* No dark palette yet: `dark:` utilities only apply under a `.dark` class, never from the OS setting. */
+@custom-variant dark (&:is(.dark *));
+
+/* =============================================================================
+   Console theme of the control panel (the design's Control 11): navy rounded cards with a gap between them, a blue accent
+   for what is on, red only for the fire key and for what cannot be undone. Lexend for text, JetBrains Mono only for
+   codes. Token names are shadcn's, so every component follows.
+   Fonts are injected as CSS variables by next/font in app/layout.tsx.
+   ============================================================================= */
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-lexend);
+  --font-mono: var(--font-jetbrains-mono);
+  --font-heading: var(--font-lexend);
+  /* The big screen only (features/draws/components/display/display-fonts.ts). */
+  --font-condensed: var(--font-barlow-condensed);
+  --font-rounded: var(--font-lilita-one);
+  /* One step under text-xs, for a mono code under a text-sm name (the mono face reads bigger than Inter at the same size). */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --color-brand-black: var(--brand-black);
+  --color-dim: var(--dim);
+  --color-fire: var(--fire);
+  --color-primary-subtle: var(--primary-subtle);
+  --color-success: var(--success);
+  --color-success-subtle: var(--success-subtle);
+  --color-warning: var(--warning);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-info: var(--info);
+  --color-info-subtle: var(--info-subtle);
+  --color-caution: var(--caution);
+  --color-caution-subtle: var(--caution-subtle);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-chart-good: var(--chart-good);
+  --color-chart-warning: var(--chart-warning);
+  --color-chart-bad: var(--chart-bad);
+  --color-chart-neutral: var(--chart-neutral);
+  --color-chart-rank-1: var(--chart-rank-1);
+  --color-chart-rank-2: var(--chart-rank-2);
+  --color-chart-rank-3: var(--chart-rank-3);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-label-foreground: var(--label-foreground);
+  --color-placeholder: var(--placeholder);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  /* A card of the console, lifted off the navy ground. */
+  --shadow-card: 0 0.75rem 2.25rem rgb(4 8 18 / 0.35);
+  --shadow-rail: 0 4px 8px 3px rgb(0 0 0 / 0.15), 0 1px 3px rgb(0 0 0 / 0.3);
+  --shadow-rail-pill: 0 2px 8px -2px rgb(0 0 0 / 0.35);
+}
+
+/* The only theme: the navy console of Revision 11. */
+:root {
+  color-scheme: dark;
+  --brand-black: #141a27;
+  --background: #141a27;
+  --foreground: #eef1f7;
+  /* A cell, and a cell under the pointer. */
+  --card: #262d3d;
+  --card-foreground: #eef1f7;
+  --popover: #262d3d;
+  --popover-foreground: #eef1f7;
+  /* What is on, picked or pressed. */
+  --primary: #2e8bf5;
+  --primary-foreground: #ffffff;
+  --primary-subtle: rgb(46 139 245 / 0.2);
+  --success: #4ade80;
+  --success-subtle: rgb(74 222 128 / 0.14);
+  --warning: #f5b84a;
+  --warning-subtle: rgb(245 184 74 / 0.14);
+  --info: #6fb0ff;
+  --info-subtle: rgb(111 176 255 / 0.14);
+  --caution: #f5b84a;
+  --caution-subtle: rgb(245 184 74 / 0.14);
+  --secondary: #2a3243;
+  --secondary-foreground: #eef1f7;
+  --muted: #2a3243;
+  --muted-foreground: #a9b1c2;
+  /* Labels, indexes, what is off. */
+  --label-foreground: #a9b1c2;
+  --dim: #8a93a6;
+  --placeholder: #5d6679;
+  --accent: #343d50;
+  --accent-foreground: #eef1f7;
+  --destructive: #f25a5a;
+  /* The fire key's red (Milwaukee red on the dark). */
+  --fire: #e1061f;
+  /* The line round a card; --input is the stronger line round a control. */
+  --border: #363f52;
+  --input: #46506a;
+  --ring: #2e8bf5;
+  --chart-1: #2e8bf5;
+  --chart-2: #a9b1c2;
+  --chart-3: #8a93a6;
+  --chart-4: #46506a;
+  --chart-5: #363f52;
+  --chart-good: #4ade80;
+  --chart-warning: #f5b84a;
+  --chart-bad: #f25a5a;
+  --chart-neutral: #8a93a6;
+  --chart-rank-1: #e1061f;
+  --chart-rank-2: #ff3348;
+  --chart-rank-3: #ff6b78;
+  --radius: 0.75rem;
+  --sidebar: #262d3d;
+  --sidebar-foreground: #eef1f7;
+  --sidebar-primary: #2e8bf5;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #343d50;
+  --sidebar-accent-foreground: #eef1f7;
+  --sidebar-border: #363f52;
+  --sidebar-ring: #2e8bf5;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  /* Something that only explains itself on hover (a Hint or TruncatedText on text, a badge, a cell) shows the help
+     cursor, so people know a tooltip is there. Controls keep their own cursor (a pointer for buttons and links), and
+     a TruncatedText that is not cut has no tooltip, so no help cursor either. A cursor class on the element wins. */
+  [data-slot="tooltip-trigger"]:not(button, a, input, select, textarea, label, [role="button"], [role="checkbox"], [role="radio"], [role="switch"], [role="tab"], [role="menuitem"], [role="option"]) {
+    cursor: help;
+  }
+  [data-slot="tooltip-trigger"][data-truncated="false"] {
+    cursor: inherit;
+  }
+  html {
+    @apply font-sans;
+    /* Every Tailwind size (text, spacing, widths) is in rem, so scaling the root scales the whole UI.
+       14px on a 1200px laptop, growing to 16px from about 1920px. Never set a smaller or larger
+       root size per component; write sizes in rem/Tailwind classes so they follow this. */
+    font-size: clamp(14px, calc(10px + 0.32vw), 16px);
+  }
+
+}
+
+/* =============================================================================
+   404 page decorations (components/layouts/not-found-screen.tsx, app/not-found.tsx).
+   ============================================================================= */
+
+/* The "404" on the drill's battery: laid exactly over the black panel drawn in broken-drill-404.svg
+   (x 182-338, y 434-478 of its 560×480 view box starting at 40,60), glowing red like a gauge. */
+.not-found-lcd {
+  position: absolute;
+  left: 25.36%;
+  top: 77.92%;
+  width: 27.86%;
+  height: 9.17%;
+  padding-left: 0.1em; /* tracking adds space after the last digit too; this keeps the text centred */
+  color: #ff5a6e;
+  text-shadow: 0 0 0.4em rgb(255 90 110 / 0.6);
+}
+
+/* The Milwaukee wordmark, in white, on the drill's red motor housing, clear of the crack (about x 200-340,
+   y 158-226 of the SVG view box). */
+.not-found-drill-logo {
+  position: absolute;
+  left: 28.57%;
+  top: 20.4%;
+  width: 25%;
+  height: auto;
+  filter: brightness(0) invert(1);
+}
+
+/* The broken drill bobs gently. */
+@keyframes notFoundBob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-0.5rem);
+  }
+}
+.not-found-float {
+  animation: notFoundBob 5s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .not-found-float {
+    animation: none;
+  }
+}
+
+/* =============================================================================
+   The big screen (/display, features/draws/components/display). It is a fixed 1920×1080 stage scaled to the window, so its
+   sizes are px, and it keeps the look of the event design: Barlow Condensed and Be Vietnam Pro (next/font, set on the
+   stage), the red-gold palette below. Nothing else in the app uses these classes.
+   ============================================================================= */
+.ld-stage {
+  font-family: var(--font-be-vietnam-pro), "Segoe UI", Arial, sans-serif;
+  background: radial-gradient(ellipse at 50% 48%, #9a060c 0%, #86030b 50%, #6e0007 100%);
+  color: #fff4e0;
+}
+.ld-hatch {
+  background-image: linear-gradient(180deg, #1a1a1c, #0b0b0c);
+  box-shadow: 0 12px 30px rgb(20 0 4 / 0.45);
+}
+.ld-hatch::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(-60deg, rgb(255 255 255 / 0.035) 0 2px, rgb(255 255 255 / 0) 2px 14px);
+}
+.ld-red-band {
+  background: linear-gradient(180deg, #e1061f, #b4000f);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 40px) 100%, 0 100%);
+}
+.ld-logo {
+  filter: brightness(0) invert(1);
+}
+.ld-tag-rim {
+  background: var(--rim);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 41.6px 100%);
+}
+.ld-tag-plate {
+  background: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.07) 0 1px, rgb(255 255 255 / 0) 1px 4px), var(--plate);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 40px 100%);
+}
+.ld-ring {
+  background: var(--ring);
+}
+.ld-ring-inner {
+  background: radial-gradient(circle at 40% 30%, #2a2a2e, #0b0b0c 70%);
+}
+.ld-mark {
+  color: var(--mark);
+  fill: var(--mark);
+  stroke: var(--mark);
+}
+.ld-name {
+  color: var(--ink);
+}
+.ld-tab-edge {
+  background: #e1061f;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 40px) 100%, 40px 100%);
+}
+.ld-tab-face {
+  background: linear-gradient(180deg, #1f1f22, #0c0c0d);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 41.5px) calc(100% - 5px), 41.5px calc(100% - 5px));
+}
+.ld-spark-star {
+  fill: #fff4d2;
+}
+
+.ld-shine { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.ld-shine::after { content: ''; position: absolute; top: -40%; bottom: -40%; left: 0; width: 140px; background: linear-gradient(90deg, rgba(255,240,205,0), rgba(255,240,205,0.16) 30%, rgba(255,246,228,0.5) 50%, rgba(255,240,205,0.16) 70%, rgba(255,240,205,0)); transform: translateX(var(--bx, -9999px)) skewX(-24.23deg); will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .ld-shine::after { display: none; } .ld-hdr * { animation: none !important; } }
+.ld-word { position: relative; display: block; color: #FFFFFF; text-shadow: 0 0 18px rgba(255,236,200,0.28); }
+.ld-ch { display: inline-block; animation: ldHop 2.6s cubic-bezier(0.3, 0.7, 0.4, 1) infinite; }
+@keyframes ldHop { 0%, 46%, 100% { transform: translateY(0) rotate(0deg); } 12% { transform: translateY(-13px) rotate(-3deg); } 24% { transform: translateY(0) rotate(0deg); } 32% { transform: translateY(-4px) rotate(1deg); } 40% { transform: translateY(0) rotate(0deg); } }
+.ld-glit { position: absolute; inset: 0; pointer-events: none; }
+.ld-glit::before, .ld-glit::after { content: ''; position: absolute; inset: 0; background-image: radial-gradient(circle, rgba(255,252,238,1) 0 1.3px, rgba(255,252,238,0) 2.2px), radial-gradient(circle, rgba(255,226,150,1) 0 1px, rgba(255,226,150,0) 1.9px); background-size: 23px 17px, 31px 13px; background-position: 0 0, 11px 6px; animation: ldGlit 1.1s ease-in-out infinite; }
+.ld-glit::after { background-size: 19px 11px, 29px 23px; background-position: 7px 3px, 3px 9px; animation-delay: -0.55s; animation-duration: 1.4s; }
+.ld-glit.sp::before { background-size: 47px 29px, 61px 37px; background-position: 5px 9px, 29px 3px; }
+.ld-glit.sp::after { background-size: 53px 41px, 71px 23px; background-position: 17px 21px, 41px 13px; }
+@keyframes ldGlit { 0%, 100% { opacity: 0.1; } 50% { opacity: 1; } }
+.ld-glow { position: absolute; inset: 0; animation: ldGlow 2.2s ease-in-out infinite; }
+@keyframes ldGlow { 0%, 100% { filter: drop-shadow(0 0 4px rgba(255,206,120,0.35)); } 50% { filter: drop-shadow(0 0 14px rgba(255,216,140,0.85)); } }
+.ld-star { animation: ldStar 2.4s ease-in-out infinite; }
+@keyframes ldStar { 0%, 100% { filter: drop-shadow(0 0 2px rgba(255,230,160,0.4)); transform: scale(1); } 50% { filter: drop-shadow(0 0 6px rgba(255,236,180,0.8)); transform: scale(1.05); } }
+.ld-spark { position: absolute; width: 16px; height: 16px; opacity: 0; animation: ldTwinkle 2.6s ease-in-out infinite; }
+@keyframes ldTwinkle { 0%, 100% { opacity: 0; transform: scale(0.2) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(90deg); } }
+@media (prefers-reduced-motion: reduce) { .ld-ch, .ld-spark, .ld-glit::before, .ld-glit::after, .ld-glow, .ld-star { animation: none !important; } }
+.ld-tier-special { --plate: linear-gradient(100deg, #8E000D 0%, #E1061F 40%, #B4000F 74%, #6E0008 100%); --rim: linear-gradient(180deg, #F6DFA6, #A8732C); --ring: linear-gradient(160deg, #FFF3D2, #D9A048 55%, #8A5A1E); --mark: #F9DE9E; --ink: #FFE9B0; }
+.ld-tier-first { --plate: linear-gradient(100deg, #D9AA5C 0%, #FFF0C8 36%, #F0CC85 70%, #CC9844 100%); --rim: linear-gradient(180deg, #9A6624, #5C3511); --ring: linear-gradient(160deg, #FFF3D2, #C38B3A 55%, #7E4E18); --mark: #F9DE9E; --ink: #3A0509; }
+.ld-tier-second { --plate: linear-gradient(100deg, #A9AFB6 0%, #FFFFFF 36%, #D3D8DD 70%, #9CA3AB 100%); --rim: linear-gradient(180deg, #6E747B, #3C4045); --ring: linear-gradient(160deg, #FFFFFF, #B5BBC2 55%, #5E646B); --mark: #EEF1F4; --ink: #1F2328; }
+.ld-tier-third { --plate: linear-gradient(100deg, #9C5E33 0%, #F0C09A 36%, #C7814D 70%, #8A4F25 100%); --rim: linear-gradient(180deg, #6A3A18, #3E200B); --ring: linear-gradient(160deg, #F7D3B5, #B87545 55%, #6A3A18); --mark: #F0C09A; --ink: #351405; }
+.ld-tier-fourth { --plate: linear-gradient(100deg, #6F7C88 0%, #C9D3DC 36%, #94A1AD 70%, #64707B 100%); --rim: linear-gradient(180deg, #46515B, #262D33); --ring: linear-gradient(160deg, #DCE3EA, #8C99A6 55%, #46515B); --mark: #C9D3DC; --ink: #131A20; }
+.ld-tier-consolation { --plate: linear-gradient(100deg, #34373C 0%, #6A7078 36%, #4A4E55 70%, #2A2C30 100%); --rim: linear-gradient(180deg, #1E2023, #0E0F10); --ring: linear-gradient(160deg, #C9CED6, #70767E 55%, #2E3034); --mark: #E3E7EC; --ink: #F3F4F6; }
+.ld-tier-special .ld-name { color: transparent; -webkit-text-fill-color: transparent; text-shadow: none; background-image: linear-gradient(105deg, rgba(255,255,255,0) 34%, rgba(255,250,225,0.85) 45%, rgba(255,255,255,1) 50%, rgba(255,250,225,0.85) 55%, rgba(255,255,255,0) 66%), linear-gradient(180deg, #FFF8DA 0%, #FFE6A0 24%, #F8CF6A 46%, #EEB948 62%, #F6C95C 78%, #FFE49A 90%, #FFF2C4 100%); background-size: 220% 100%, 100% 100%; background-repeat: no-repeat; background-position: 130% 0, 0 0; -webkit-background-clip: text; background-clip: text; animation: ldNameShine 2.4s ease-in-out infinite, ldNameGlow 2.4s ease-in-out infinite; }
+@keyframes ldNameShine { 0%, 10% { background-position: 130% 0, 0 0; } 70%, 100% { background-position: -30% 0, 0 0; } }
+@keyframes ldNameGlow { 0%, 100% { filter: drop-shadow(0 2px 0 rgba(60,0,6,0.65)) drop-shadow(0 0 3px rgba(255,200,100,0.25)); } 40% { filter: drop-shadow(0 2px 0 rgba(60,0,6,0.65)) drop-shadow(0 0 13px rgba(255,222,145,0.9)); } }
+@media (prefers-reduced-motion: reduce) { .ld-tier-special .ld-name { animation: none !important; } }
+@keyframes ldm0i { 0% { transform: translateY(-100%); } 100% { transform: none; } }
+.ld-hdr.in .ld-band { animation: ldm0i 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0s both; }
+@keyframes ldm0o { 0% { transform: none; } 45.04% { transform: none; animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0); } 90% { transform: translateY(-100%); } 100% { transform: translateY(-100%); } }
+.ld-hdr.out .ld-band { animation: ldm0o 1s linear both; }
+@keyframes ldm1i { 0% { transform: translateX(-105%); } 100% { transform: none; } }
+.ld-hdr.in .ld-red { animation: ldm1i 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both; }
+@keyframes ldm1o { 0% { transform: none; } 20% { transform: none; animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0); } 65.04% { transform: translateX(-105%); } 100% { transform: translateX(-105%); } }
+.ld-hdr.out .ld-red { animation: ldm1o 1s linear both; }
+@keyframes ldm2i { 0% { opacity: 0; transform: scale(0.82); } 100% { opacity: 1; transform: none; } }
+.ld-hdr.in .ld-logo { animation: ldm2i 0.45s cubic-bezier(0.34, 1.5, 0.64, 1) 0.5s both; }
+@keyframes ldm2o { 0% { opacity: 1; transform: none; } 5.04% { opacity: 1; transform: none; animation-timing-function: ease; } 25.04% { opacity: 0; transform: none; } 100% { opacity: 0; transform: none; } }
+.ld-hdr.out .ld-logo { animation: ldm2o 1s linear both; }
+@keyframes ldm3i { 0% { transform: translateX(105%); } 100% { transform: none; } }
+.ld-hdr.in .ld-tag { animation: ldm3i 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both; }
+@keyframes ldm3o { 0% { transform: none; } 20% { transform: none; animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0); } 65.04% { transform: translateX(105%); } 100% { transform: translateX(105%); } }
+.ld-hdr.out .ld-tag { animation: ldm3o 1s linear both; }
+@keyframes ldm4i { 0% { opacity: 0; transform: translateX(28px); } 100% { opacity: 1; transform: none; } }
+.ld-hdr.in .ld-in { animation: ldm4i 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.6s both; }
+@keyframes ldm4o { 0% { opacity: 1; transform: none; } 0% { opacity: 1; transform: none; animation-timing-function: ease; } 15.04% { opacity: 0; transform: none; } 100% { opacity: 0; transform: none; } }
+.ld-hdr.out .ld-in { animation: ldm4o 1s linear both; }
+@keyframes ldm5i { 0% { transform: translateY(-112%); animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.35); } 48% { transform: translateY(20px); animation-timing-function: cubic-bezier(0.25, 0.6, 0.4, 1); } 70% { transform: translateY(-7px); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); } 86% { transform: translateY(3px); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); } 100% { transform: none; } }
+.ld-hdr.in .ld-tab { animation: ldm5i 1s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both; }
+@keyframes ldm5o { 0% { transform: none; } 25.04% { transform: none; animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0); } 70% { transform: translateY(-112%); } 100% { transform: translateY(-112%); } }
+.ld-hdr.out .ld-tab { animation: ldm5o 1s linear both; }
+@keyframes ldm6i { 0% { clip-path: inset(-40% 100% -40% 0); transform: translateX(-30px); } 100% { clip-path: inset(-40% -10% -40% -10%); transform: none; } }
+.ld-hdr.in .ld-t1 { animation: ldm6i 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.7s both; }
+@keyframes ldm6o { 0% { clip-path: inset(-40% -10% -40% -10%); transform: none; } 5.04% { clip-path: inset(-40% -10% -40% -10%); transform: none; animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0); } 35.04% { clip-path: inset(-40% 0 -40% 100%); transform: none; } 100% { clip-path: inset(-40% 0 -40% 100%); transform: none; } }
+.ld-hdr.out .ld-t1 { animation: ldm6o 1s linear both; }
+@keyframes ldm7i { 0% { clip-path: inset(-40% 100% -40% 0); transform: translateX(-30px); } 100% { clip-path: inset(-40% -10% -40% -10%); transform: none; } }
+.ld-hdr.in .ld-t2 { animation: ldm7i 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.82s both; }
+@keyframes ldm7o { 0% { clip-path: inset(-40% -10% -40% -10%); transform: none; } 0% { clip-path: inset(-40% -10% -40% -10%); transform: none; animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0); } 30% { clip-path: inset(-40% 0 -40% 100%); transform: none; } 100% { clip-path: inset(-40% 0 -40% 100%); transform: none; } }
+.ld-hdr.out .ld-t2 { animation: ldm7o 1s linear both; }
+
+
+/* =============================================================================
+   The control panel's console (components/console, components/layouts/control-shell.tsx).
+   ============================================================================= */
+
+/* The navy ground: a blue glow top left, a red one bottom right. */
+.console-backdrop {
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 0%, rgb(46 139 245 / 0.1), transparent 70%),
+    radial-gradient(ellipse 70% 60% at 100% 100%, rgb(242 90 90 / 0.07), transparent 70%),
+    linear-gradient(180deg, #1a2131 0%, var(--background) 100%);
+}
+
+/* The Milwaukee mark on its red tile (the brand in the top bar). */
+.brand-tile {
+  background: radial-gradient(ellipse at 50% 40%, #d40a1c, #8e0410);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+
+/* A prize tier's metal, from the big screen's tier plates: a brushed strip (components/data-display/tier-swatch.tsx). */
+.tier-swatch {
+  background:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.08) 0 1px, rgb(255 255 255 / 0) 1px 4px),
+    var(--plate);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+  border-radius: 0.375rem;
+}
+.tier-swatch[data-tier="Special"] { --plate: linear-gradient(100deg, #8e000d 0%, #e1061f 40%, #b4000f 74%, #6e0008 100%); }
+.tier-swatch[data-tier="First"] { --plate: linear-gradient(100deg, #d9aa5c 0%, #fff0c8 36%, #f0cc85 70%, #cc9844 100%); }
+.tier-swatch[data-tier="Second"] { --plate: linear-gradient(100deg, #a9afb6 0%, #ffffff 36%, #d3d8dd 70%, #9ca3ab 100%); }
+.tier-swatch[data-tier="Third"] { --plate: linear-gradient(100deg, #9c5e33 0%, #f0c09a 36%, #c7814d 70%, #8a4f25 100%); }
+.tier-swatch[data-tier="Fourth"] { --plate: linear-gradient(100deg, #6f7c88 0%, #c9d3dc 36%, #94a1ad 70%, #64707b 100%); }
+.tier-swatch[data-tier="Consolation"] { --plate: linear-gradient(100deg, #34373c 0%, #6a7078 36%, #4a4e55 70%, #2a2c30 100%); }

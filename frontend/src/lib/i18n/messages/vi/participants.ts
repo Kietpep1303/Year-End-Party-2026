@@ -1,0 +1,35 @@
+import type { participants as en } from "../en/participants";
+
+export const participants: typeof en = {
+  label: "Danh sách",
+  title: "Người tham gia",
+  searchPlaceholder: "Tìm mã hoặc tên...",
+  columns: {
+    code: "Mã",
+    name: "Tên",
+    added: "Ngày thêm",
+    updated: "Cập nhật",
+    status: "Trạng thái",
+  },
+  noMatch: "Không có người tham gia phù hợp",
+  noMatchHint: "Thử tìm khác hoặc đổi trạng thái.",
+  couldNotLoad: "Không tải được danh sách người tham gia",
+  editList: "Sửa danh sách",
+  rosterHint: "Mỗi dòng: mã – tên · trống = quay số · dùng từ bảng mới · đang có {count} người",
+  listLabel: "Danh sách người tham gia",
+  csvFile: "File CSV",
+  send: "Gửi",
+  sent: "đã gửi",
+  excelFile: "Hãy lưu file Excel thành CSV (UTF-8) trước, rồi nhập file CSV.",
+  lineCount: "{count} người",
+  replaced: "{active} người đang dùng: thêm {created}, đổi tên {updated}, ngừng dùng {deactivated}.",
+  duplicates: "Mã bị lặp (lấy dòng cuối): {codes}",
+  invalidLines: "{total} dòng không đọc được:",
+  lineError: "Dòng {line}: {reason}",
+  reasons: {
+    CodeTooLong: "mã dài hơn 8 ký tự",
+    CodeCharacters: "mã chỉ được dùng 0-9, A-Z, - và #",
+    NameTooLong: "tên dài hơn 120 ký tự",
+  },
+  rosterTooLong: "Danh sách quá dài.",
+};

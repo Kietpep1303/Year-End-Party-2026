@@ -1,0 +1,20 @@
+// Shared components (src/components): tables, filters, dialogs.
+export const ui = {
+  close: "Close",
+  search: "Search",
+  searchPlaceholder: "Search...",
+  selectPlaceholder: "Select...",
+  noResults: "No results",
+  loading: "Loading...",
+  resultCount: "{count} on this page · {total} total",
+  rowsPerPage: "Rows per page",
+  showingRange: "Showing {from}–{to} of {total}",
+  page: "Page",
+  ofPages: "of {count}",
+  goToPage: "Go to page",
+  previousPage: "Previous Page",
+  nextPage: "Next Page",
+  characterCount: "{count} of {max} characters",
+  decrease: "Decrease: {label}",
+  increase: "Increase: {label}",
+};
