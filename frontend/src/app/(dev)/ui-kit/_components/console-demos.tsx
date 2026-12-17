@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { CrosshairIcon, Grid2x2PlusIcon, RotateCcwIcon } from "lucide-react";
+import { ArrowDownToLineIcon, ArrowUpToLineIcon, CrosshairIcon, Grid2x2PlusIcon, RotateCcwIcon } from "lucide-react";
 
 import { ConsoleKey } from "@/components/console/console-key";
+import { ConsoleKeyGroup } from "@/components/console/console-key-group";
 import { ConsoleCell, ConsoleGrid, ConsoleNote, ConsoleRow, ConsoleStatus } from "@/components/console/console-panel";
 import { QueryBoundary } from "@/components/data-display/query-boundary";
 import { TierSwatch } from "@/components/data-display/tier-swatch";
@@ -133,6 +134,30 @@ export function QueryBoundaryDemo() {
       <ConsoleCell label="Loaded" number="03">
         <QueryBoundary query={{ data: "Ready", isError: false, error: null }}>{(data) => <p className="text-xl font-semibold">{data}</p>}</QueryBoundary>
       </ConsoleCell>
+    </ConsoleGrid>
+  );
+}
+
+export function ConsoleKeyGroupDemo() {
+  const [header, setHeader] = useState(true);
+  return (
+    <ConsoleGrid className="h-80 grid-cols-3">
+      <ConsoleKeyGroup
+        label="Header · H"
+        number="02"
+        keys={[
+          { title: "In", sub: "Lucky Draw slides in", icon: <ArrowDownToLineIcon />, pressed: header, onClick: () => setHeader(true) },
+          { title: "Out", sub: "Lucky Draw slides out", icon: <ArrowUpToLineIcon />, pressed: !header, onClick: () => setHeader(false) },
+        ]}
+      />
+      <ConsoleKeyGroup
+        label="New Board"
+        number="04"
+        keys={[
+          { title: "In", sub: "Show board 02's page", icon: <Grid2x2PlusIcon />, onClick: () => {} },
+          { title: "Out", sub: "No board yet", icon: <ArrowUpToLineIcon />, disabled: true, onClick: () => {} },
+        ]}
+      />
     </ConsoleGrid>
   );
 }

@@ -6,35 +6,42 @@ import { toast } from "sonner";
 
 import { paths } from "@/config/paths";
 import { useUpdateStage } from "@/features/draws/api/update-stage";
-import { DRAW_SCENE, SHOW_ACTIONS, SHOW_SCENES } from "@/features/draws/components/control/show-script";
+import { SHOW_ACTIONS, SHOW_SCENES, type ShowAction, sectionOf, showActionIndex } from "@/features/draws/components/control/show-script";
 import type { LiveState } from "@/features/draws/types";
 import { useKeyPress } from "@/hooks/use-key-press";
 import { getErrorMessage } from "@/lib/api-error";
 
-// The Scenes page's controls, as on the design's Control 11: a scene runs its first action, an action runs itself, Next and
-// Back walk the actions in order, Replay runs the one on screen again, Freeze holds its frame. At Scene 04 Next opens the draw
-// page. Keys: 0–4 a scene, Space / PgDn / → / ↓ / Enter next, PgUp / ← / ↑ back, R replay, P freeze.
+// The Home page's controls: an action runs itself (a draw scene's action, 4.1 or 6.1, also opens the draw's pages), Next and Back
+// walk the actions in order, Replay runs the one on screen again, Freeze holds its frame. At a draw scene Next opens the draw's
+// pages. Keys: 0–6 a scene from its first action, Space / PgDn / → / ↓ / Enter next, PgUp / ← / ↑ back, R replay, P freeze.
 export function useShowControls(state: LiveState) {
   const router = useRouter();
   const { stage } = state;
   const updateStage = useUpdateStage({ onError: (error) => toast.error(getErrorMessage(error)) });
-  const index = Math.max(0, SHOW_ACTIONS.findIndex((action) => action.cue === stage.showCue));
+  const index = showActionIndex(stage);
   const current = SHOW_ACTIONS[index];
   const next = SHOW_ACTIONS[index + 1] ?? null;
-  const onDraw = current.scene === DRAW_SCENE;
-  // While a reroll runs the board must stay: only the draw's own action may be sent.
+  const onDraw = current.cue === "Board";
+  const section = sectionOf(current);
+  // While a reroll runs the board must stay: only the board on screen may be sent again.
   const rerolling = stage.rerollPhase != null;
+  const canRun = (action: ShowAction) => !rerolling || (action.cue === "Board" && action.tier === stage.prizeTier);
 
   const run = (target: number) => {
     const action = SHOW_ACTIONS[target];
-    if (!action || (rerolling && action.scene !== DRAW_SCENE)) return;
-    // Coming from the first prize, the board opens on that prize.
-    updateStage.mutate({ showCue: action.cue, ...(action.cue === "Board" && stage.showCue === "Prize" && { prizeTier: "Consolation" }) });
+    if (!action || !canRun(action)) return;
+    // A prize's scenes put their prize on the stage: Prize shows it, and Board fires cards that win it.
+    updateStage.mutate({ showCue: action.cue, ...(action.tier && action.tier !== stage.prizeTier && { prizeTier: action.tier }) });
   };
   const runScene = (scene: number) => run(SHOW_ACTIONS.findIndex((action) => action.scene === scene));
-  const openDraw = () => {
-    if (!onDraw) runScene(DRAW_SCENE);
-    router.push(paths.control.draw.getHref());
+  const openDraw = () => router.push(paths.control.draw.controller.getHref());
+  // A draw scene's action: its board on the big screen (unless it is there already), then the draw's pages.
+  const runAction = (target: number) => {
+    const action = SHOW_ACTIONS[target];
+    if (!action?.opensDraw) return run(target);
+    if (!canRun(action)) return;
+    if (target !== index) run(target);
+    openDraw();
   };
   const goNext = () => (onDraw ? openDraw() : run(index + 1));
   const back = () => index > 0 && run(index - 1);
@@ -53,14 +60,17 @@ export function useShowControls(state: LiveState) {
   return {
     index,
     current,
+    section,
     next,
     onDraw,
     paused: stage.showPaused && !onDraw,
     rerolling,
     elapsed: useElapsedSeconds(stage.showCueAt, stage.showPaused),
-    run,
+    canRun,
+    runAction,
     runScene,
     openDraw,
+    goNext,
     back,
     replay,
     freeze,

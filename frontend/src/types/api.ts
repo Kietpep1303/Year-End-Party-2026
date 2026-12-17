@@ -31,6 +31,11 @@ export type NameStyle = "Stamp" | "Rise" | "Type" | "Flip" | "Mix";
 
 export const NAME_STYLES = ["Stamp", "Rise", "Type", "Flip", "Mix"] as const satisfies readonly NameStyle[];
 
+// backend BackgroundColor: the display's background, the event's red or steel grey.
+export type BackgroundColor = "Red" | "Steel";
+
+export const BACKGROUND_COLORS = ["Red", "Steel"] as const satisfies readonly BackgroundColor[];
+
 // Mirrors backend SettingsResponseDto.
 export type DrawSettings = {
   winnersPerBoard: number;
@@ -40,6 +45,7 @@ export type DrawSettings = {
   firePerSecond: number;
   nameDelaySeconds: number;
   nameStyle: NameStyle;
+  backgroundColor: BackgroundColor;
   darknessPercent: number;
   sound: boolean;
   fireworks: boolean;

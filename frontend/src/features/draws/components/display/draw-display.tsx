@@ -3,9 +3,11 @@
 import { useEffect, useRef } from "react";
 
 import { useLiveState } from "@/features/draws/api/get-live-state";
+import { showActionOf } from "@/features/draws/components/control/show-script";
 import { useLiveStream } from "@/features/draws/hooks/use-live-stream";
 import { useStageScale } from "@/features/draws/hooks/use-stage-scale";
 import type { LiveState } from "@/features/draws/types";
+import type { PrizeTier } from "@/types/api";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +16,13 @@ import { DisplayHeader } from "./display-header";
 import { setDisplayFonts } from "./engine/canvas";
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from "./engine/layout";
 import { DrawScene } from "./engine/scene";
+import { SHOWCASE_PRIZES } from "./engine/show/layout";
 import { headerOnScreen, introOnScreen, onBoardScene, syncScene } from "./scene-sync";
+
+const upper = (text: string) => text.toLocaleUpperCase("vi");
+
+// A prize in words on the big screen: the consolation prize in full ("Giải khuyến khích"), the others by their tier.
+const prizeTitle = (t: ReturnType<typeof useT>, tier: PrizeTier) => (tier === "Consolation" ? t("draws.show.prizeTitle") : t(`prizes.tiers.${tier}`));
 
 // The big screen: one 1920 × 1080 stage scaled to the window (letterboxed in black), the three.js scene on a canvas and the
 // header over it (in the board's scene only). It only shows the live state; the control panel's scenes and the fire key drive it
@@ -61,32 +69,31 @@ export function DrawDisplay() {
     shownRef.current = live.data;
   }, [live.data]);
 
-  // Scene 03 shows the consolation prize: its title, and its name as the operator typed it.
-  const showcaseName = live.data?.prizes.find((item) => item.tier === "Consolation")?.displayName ?? "";
-  const showcaseTitle = t("draws.show.prizeTitle");
+  // Each prize's scene (03, 05) shows its title, and its name as the operator typed it (drawn again only when they change).
+  const prizes = live.data?.prizes;
   useEffect(() => {
-    sceneRef.current?.setShowPrizeText(showcaseTitle.toLocaleUpperCase("vi"), showcaseName.toLocaleUpperCase("vi"));
-  }, [showcaseTitle, showcaseName]);
+    SHOWCASE_PRIZES.forEach((tier) => {
+      const name = prizes?.find((item) => item.tier === tier)?.displayName ?? "";
+      sceneRef.current?.setShowPrizeText(tier, upper(prizeTitle(t, tier)), upper(name));
+    });
+  }, [prizes, t]);
 
-  // The page before a board: "GIẢI KHUYẾN KHÍCH · BẢNG 02 · 50 NGƯỜI TRÚNG", the prize on screen on top (in full, as Scene 03
-  // names the consolation prize).
+  // The page before a board: "GIẢI KHUYẾN KHÍCH · LƯỢT 2", the prize on screen on top.
   const introTier = live.data?.stage.prizeTier;
-  const introPrize = !introTier ? "" : introTier === "Consolation" ? t("draws.show.prizeTitle") : t(`prizes.tiers.${introTier}`);
+  const introPrize = introTier ? prizeTitle(t, introTier) : "";
   const introBoard = t("draws.boardIntro.board");
-  const introWinners = t("draws.boardIntro.winners");
   useEffect(() => {
-    const upper = (text: string) => text.toLocaleUpperCase("vi");
-    sceneRef.current?.setBoardIntroWords({ prize: upper(introPrize), board: upper(introBoard), winners: upper(introWinners) });
-  }, [introPrize, introBoard, introWinners]);
+    sceneRef.current?.setBoardIntroWords({ prize: upper(introPrize), board: upper(introBoard) });
+  }, [introPrize, introBoard]);
 
   const state = live.data;
   const cells = state?.board?.cells ?? [];
   const prize = state?.prizes.find((item) => item.tier === state.stage.prizeTier);
   const onBoard = state ? onBoardScene(state) : true;
   const label = !onBoard
-    ? t(`draws.show.screenLabels.${state!.stage.showCue}`)
+    ? t(`draws.show.screenLabels.${showActionOf(state!.stage).id}`)
     : state && introOnScreen(state)
-      ? t("draws.boardIntro.screenLabel", { number: state?.board?.number ?? 0, count: cells.length })
+      ? t("draws.boardIntro.screenLabel", { number: state?.board?.number ?? 0 })
       : t("draws.screenLabel", { total: cells.length, count: state?.board?.revealedCount ?? 0 });
 
   return (

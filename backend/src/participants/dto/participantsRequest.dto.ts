@@ -1,15 +1,25 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { IsBoolean, IsIn, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 
 // Import constants.
-import { PARTICIPANTS_PAGE_MAX, ROSTER_TEXT_MAX_LENGTH } from '@libs/common/constants/participants.constants';
+import {
+    PARTICIPANT_CODE_MAX_LENGTH,
+    PARTICIPANT_CODE_PATTERN,
+    PARTICIPANT_DEPARTMENT_MAX_LENGTH,
+    PARTICIPANT_NAME_MAX_LENGTH,
+    PARTICIPANTS_PAGE_MAX,
+    ROSTER_TEXT_MAX_LENGTH,
+} from '@libs/common/constants/participants.constants';
+
+// Import decorators.
+import { IsOptionalNonNull } from '@libs/common/decorators/isOptionalNonNull.decorator';
 
 // Import utils.
-import { trim } from '@libs/common/utils/text.util';
+import { clean, toCode, trim } from '@libs/common/utils/text.util';
 
-// Every column of the participants table on the Settings page.
-export const PARTICIPANT_SORT_FIELDS = ['code', 'name', 'isActive', 'createdAt', 'updatedAt'] as const;
+// Every column of the participants sheet.
+export const PARTICIPANT_SORT_FIELDS = ['code', 'name', 'department', 'isActive', 'createdAt', 'updatedAt'] as const;
 
 export class GetListOfParticipantsRequestDto {
     @ApiPropertyOptional({ description: 'The page number', example: 1 })
@@ -28,7 +38,7 @@ export class GetListOfParticipantsRequestDto {
     @Max(PARTICIPANTS_PAGE_MAX)
     limit?: number = 25;
 
-    @ApiPropertyOptional({ description: 'Search by code or name', example: '1001' })
+    @ApiPropertyOptional({ description: 'Search by code, name or department', example: '1001' })
     @IsOptional()
     @IsString()
     @MaxLength(255)
@@ -59,4 +69,49 @@ export class ReplaceParticipantsRequestDto {
     @IsString()
     @MaxLength(ROSTER_TEXT_MAX_LENGTH)
     text: string;
+}
+
+export class CreateParticipantRequestDto {
+    @ApiProperty({ example: '1001', description: 'The employee ID the cards roll to: 0-9, A-Z, "-" and "#", at most 8 characters (upper-cased).' })
+    @IsString()
+    @MinLength(1)
+    @MaxLength(PARTICIPANT_CODE_MAX_LENGTH)
+    @Matches(PARTICIPANT_CODE_PATTERN)
+    @Transform(toCode)
+    code: string;
+
+    @ApiProperty({ example: 'Nguyễn Văn A' })
+    @IsString()
+    @MaxLength(PARTICIPANT_NAME_MAX_LENGTH)
+    @Transform(clean)
+    name: string;
+
+    @ApiPropertyOptional({ example: 'Sales', description: 'Left out: empty.' })
+    @IsOptionalNonNull()
+    @IsString()
+    @MaxLength(PARTICIPANT_DEPARTMENT_MAX_LENGTH)
+    @Transform(clean)
+    department?: string;
+}
+
+// Only the fields sent change. The code never does: draws name the participant by it.
+export class UpdateParticipantRequestDto {
+    @ApiPropertyOptional({ example: 'Nguyễn Văn An' })
+    @IsOptionalNonNull()
+    @IsString()
+    @MaxLength(PARTICIPANT_NAME_MAX_LENGTH)
+    @Transform(clean)
+    name?: string;
+
+    @ApiPropertyOptional({ example: 'Sales' })
+    @IsOptionalNonNull()
+    @IsString()
+    @MaxLength(PARTICIPANT_DEPARTMENT_MAX_LENGTH)
+    @Transform(clean)
+    department?: string;
+
+    @ApiPropertyOptional({ example: false, description: 'False: never drawn (kept for the results). True: drawn again.' })
+    @IsOptionalNonNull()
+    @IsBoolean()
+    isActive?: boolean;
 }

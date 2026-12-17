@@ -1,4 +1,4 @@
-import { clamp, lerp, rnd } from "./math";
+import { rnd } from "./math";
 
 // The screen is 1920 × 1080. World units are screen pixels on the card plane, origin in the middle, y up.
 export const SCREEN_WIDTH = 1920;
@@ -63,10 +63,12 @@ export function rerollLayout(count: number, grid: Grid, cameraZ: number): Placem
 
 export const nailRadius = (w: number, h: number) => 7 * Math.min(h / 74.8, w / 339.2);
 
-// Short cards make the name bigger relative to the card.
-const shortness = (h: number) => clamp((120 - h) / 45, 0, 1);
-export const nameFontSize = (h: number) => h * lerp(0.25, 0.36, shortness(h));
-const codeFontSize = (h: number) => h * 0.165;
+// Once the winner is in, the employee code stays big in the upper half of the plate (30 % of the card) and the name sits under
+// it, smaller (25 %).
+export const nameFontSize = (h: number) => h * 0.25;
+const codeFontSize = (h: number) => h * 0.3;
+export const codeCenterY = (h: number) => h * 0.38;
+export const nameCenterY = (h: number) => h * 0.74;
 
 export type DigitBox = { gh: number; adv: number; xs: number[]; cx: number; tot: number; kF: number };
 
@@ -124,8 +126,8 @@ export function nailSpot(w: number, h: number, geometry: CardGeometry, hasName: 
   const small = digits.gh * digits.kF;
   const blocked: [number, number, number, number][] = [[digits.cx - digits.tot / 2, h / 2 - digits.gh * 0.62, digits.cx + digits.tot / 2, h / 2 + digits.gh * 0.62], geometry.index];
   if (hasName) {
-    blocked.push([digits.cx - (digits.tot * digits.kF) / 2, h * 0.71 - small * 0.62, digits.cx + (digits.tot * digits.kF) / 2, h * 0.71 + small * 0.62]);
-    blocked.push([digits.cx - geometry.nameMaxWidth / 2, h * 0.4 - nameSize * 0.78, digits.cx + geometry.nameMaxWidth / 2, h * 0.4 + nameSize * 0.58]);
+    blocked.push([digits.cx - (digits.tot * digits.kF) / 2, codeCenterY(h) - small * 0.62, digits.cx + (digits.tot * digits.kF) / 2, codeCenterY(h) + small * 0.62]);
+    blocked.push([digits.cx - geometry.nameMaxWidth / 2, nameCenterY(h) - nameSize * 0.78, digits.cx + geometry.nameMaxWidth / 2, nameCenterY(h) + nameSize * 0.58]);
   }
   const clearance = (x: number, y: number) =>
     blocked.reduce((d, b) => {

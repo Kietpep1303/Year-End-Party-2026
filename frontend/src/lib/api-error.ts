@@ -7,6 +7,8 @@ import { translate, type MessageKey } from "@/lib/i18n/translate";
 // add a code here only when some UI needs to react to it.
 export const ErrorCode = {
   PARTICIPANT_ROSTER_INVALID: 1001,
+  PARTICIPANT_NOT_FOUND: 1002,
+  PARTICIPANT_CODE_EXISTS: 1003,
   SETTINGS_NUMBER_RANGE_INVALID: 1201,
   DRAW_BOARD_NOT_FOUND: 1301,
   DRAW_BOARD_HIDDEN: 1302,
@@ -50,6 +52,8 @@ export function isApiError(value: unknown): value is ApiError {
 // is in English.
 const ERROR_MESSAGES: Partial<Record<number, MessageKey>> = {
   [ErrorCode.PARTICIPANT_ROSTER_INVALID]: "errors.rosterInvalid",
+  [ErrorCode.PARTICIPANT_NOT_FOUND]: "errors.participantNotFound",
+  [ErrorCode.PARTICIPANT_CODE_EXISTS]: "errors.participantCodeExists",
   [ErrorCode.SETTINGS_NUMBER_RANGE_INVALID]: "errors.numberRangeInvalid",
   [ErrorCode.DRAW_BOARD_NOT_FOUND]: "errors.boardNotFound",
   [ErrorCode.DRAW_BOARD_HIDDEN]: "errors.boardHidden",

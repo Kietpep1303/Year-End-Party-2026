@@ -18,7 +18,7 @@ export function ResetSettingsButton() {
   });
 
   return (
-    <div className="flex shrink-0 items-center gap-3 border-t pt-4">
+    <div className="flex shrink-0 items-center gap-3">
       <ConsoleNote className="flex-1">{t("settings.resetNote")}</ConsoleNote>
       <Button variant="outline" size="lg" disabled={reset.isPending} onClick={() => reset.mutate()}>
         <RotateCcwIcon data-icon="inline-start" />

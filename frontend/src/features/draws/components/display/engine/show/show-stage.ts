@@ -4,13 +4,13 @@ import { BoardIntro, type BoardIntroWords } from "./board-intro";
 import { Confetti } from "./confetti";
 import { GiftScene } from "./gift-scene";
 import { GpuBag } from "./gpu";
-import { SHOW_CAMERA_Z } from "./layout";
+import { PRIZE_SHOWCASES, SHOW_CAMERA_Z, SHOWCASE_PRIZES, type ShowcasePrize } from "./layout";
 import { LogoArt, LogoScene } from "./logo";
 import { PrizeShowcase } from "./prize-showcase";
 import { Studio } from "./studio";
 
 // The show's cues: the red background alone (Scene 00), the logo (01), the gift box dropping in (02), the box popping open (02),
-// the consolation prize (03).
+// a prize (03 the consolation prize, 05 the fourth).
 export type ShowCue = "background" | "logo" | "box" | "open" | "prize";
 
 // How far a scene opened late (the display joining mid-scene) is played ahead at once, s, and in what steps.
@@ -39,14 +39,16 @@ export class ShowStage {
   private readonly logo: LogoScene;
   private readonly confetti: Confetti;
   private readonly gift: GiftScene;
-  private readonly prize: PrizeShowcase;
+  private readonly showcases: Record<ShowcasePrize, PrizeShowcase>;
+  // The prize the Prize cue shows.
+  private prize: PrizeShowcase;
   private readonly intro: BoardIntro;
   private readonly cover: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private clock = 0;
   private paused = false;
   private fontsReady = false;
-  private prizeText = { title: "", name: "" };
-  private introWords: BoardIntroWords = { prize: "", board: "", winners: "" };
+  private prizeText = {} as Partial<Record<ShowcasePrize, { title: string; name: string }>>;
+  private introWords: BoardIntroWords = { prize: "", board: "" };
   private current = Scene.Background;
   private from = Scene.Background;
   private cutAt = -99;
@@ -64,12 +66,13 @@ export class ShowStage {
     this.logo = new LogoScene(this.logoArt);
     this.confetti = new Confetti(this.scene);
     this.gift = new GiftScene(this.logoArt, this.confetti);
-    this.prize = new PrizeShowcase(this.confetti);
+    this.showcases = Object.fromEntries(SHOWCASE_PRIZES.map((prize) => [prize, new PrizeShowcase(PRIZE_SHOWCASES[prize], this.confetti)])) as Record<ShowcasePrize, PrizeShowcase>;
+    this.prize = this.showcases.Consolation;
     this.intro = new BoardIntro(this.confetti);
     this.cover = this.gpu.plane({ color: 0xffe2a6, opacity: 0, depthTest: false }, 200);
     this.cover.scale.set(1200, 800, 1);
     this.cover.position.z = SHOW_CAMERA_Z - 400;
-    this.scene.add(this.logo.group, this.gift.group, this.prize.group, this.intro.group, this.cover);
+    this.scene.add(this.logo.group, this.gift.group, ...this.allShowcases.map((showcase) => showcase.group), this.intro.group, this.cover);
     this.resetGift();
   }
 
@@ -78,8 +81,13 @@ export class ShowStage {
     return this.current === Scene.Gift ? this.gift.backgroundFlash : 0;
   }
 
-  // Plays a cue from its start; `elapsed` s of it already gone (a display that opened mid-scene catches up).
-  play(cue: ShowCue, elapsed = 0) {
+  private get allShowcases() {
+    return SHOWCASE_PRIZES.map((prize) => this.showcases[prize]);
+  }
+
+  // Plays a cue from its start; `elapsed` s of it already gone (a display that opened mid-scene catches up). `prize`: the prize
+  // the Prize cue shows.
+  play(cue: ShowCue, elapsed = 0, prize: ShowcasePrize = "Consolation") {
     if (cue === "background") this.cut(Scene.Background);
     if (cue === "logo") {
       this.cut(Scene.Logo);
@@ -98,6 +106,8 @@ export class ShowStage {
     }
     if (cue === "prize") {
       const fromGift = this.current === Scene.Gift;
+      this.prize.group.visible = false;
+      this.prize = this.showcases[prize];
       this.cut(Scene.Prize, !fromGift);
       this.prizeAt = this.clock;
       this.giftCleared = !fromGift;
@@ -106,10 +116,10 @@ export class ShowStage {
     for (let left = Math.min(elapsed, CATCH_UP_MAX); left > 0; left -= CATCH_UP_STEP) this.advance(Math.min(CATCH_UP_STEP, left));
   }
 
-  // The page before a board: "BẢNG NN" and its winners counted up, `elapsed` s of it already gone. It plays over the red
+  // The page before a board: the prize and "LƯỢT N", `elapsed` s of it already gone. It plays over the red
   // background of the board's scene and stays until leaveIntro.
-  playIntro(board: number, winners: number, elapsed = 0) {
-    this.intro.start(board, winners, elapsed);
+  playIntro(board: number, elapsed = 0) {
+    this.intro.start(board, elapsed);
   }
 
   leaveIntro() {
@@ -129,17 +139,20 @@ export class ShowStage {
     this.paused = paused;
   }
 
-  // The prize's title and name (Scene 03).
-  setPrizeText(title: string, name: string) {
-    this.prizeText = { title, name };
-    this.prize.setText(title, name, this.fontsReady);
+  // A prize's title and name (Scene 03, 05).
+  setPrizeText(prize: ShowcasePrize, title: string, name: string) {
+    this.prizeText[prize] = { title, name };
+    this.showcases[prize].setText(title, name, this.fontsReady);
   }
 
   // The display fonts have loaded: the lettering can be drawn.
   fontsLoaded() {
     this.fontsReady = true;
     this.gift.buildText();
-    this.prize.setText(this.prizeText.title, this.prizeText.name, true);
+    SHOWCASE_PRIZES.forEach((prize) => {
+      const text = this.prizeText[prize];
+      if (text) this.showcases[prize].setText(text.title, text.name, true);
+    });
     this.intro.setWords(this.introWords, true);
   }
 
@@ -173,7 +186,7 @@ export class ShowStage {
     this.gift.group.visible = this.current === Scene.Gift || (this.current === Scene.Prize && !this.giftCleared);
     if (this.current === Scene.Prize) this.updatePrize(t, dt);
     else {
-      this.prize.group.visible = false;
+      this.allShowcases.forEach((showcase) => (showcase.group.visible = false));
       this.cover.material.opacity = this.from === Scene.Prize ? 0.8 * Math.exp(-(t - this.cutAt) * 5) : 0;
     }
     if (this.current === Scene.Gift) {
@@ -203,6 +216,6 @@ export class ShowStage {
   }
 
   dispose() {
-    [this.logoArt, this.gift, this.prize, this.intro, this.confetti, this.studio, this.gpu].forEach((part) => part.dispose());
+    [this.logoArt, this.logo, this.gift, ...this.allShowcases, this.intro, this.confetti, this.studio, this.gpu].forEach((part) => part.dispose());
   }
 }

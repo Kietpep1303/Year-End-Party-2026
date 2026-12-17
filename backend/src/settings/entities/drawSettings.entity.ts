@@ -1,6 +1,7 @@
 import { Column, Entity, PrimaryColumn, UpdateDateColumn } from 'typeorm';
 
 // Import enums.
+import { BackgroundColor } from '@libs/common/enums/settings/backgroundColor.enum';
 import { NameStyle } from '@libs/common/enums/settings/nameStyle.enum';
 
 // The one row of draw settings (id 1). Limits: SETTINGS_LIMITS (libs/common/constants/settings.constants.ts) and the table's checks.
@@ -35,7 +36,16 @@ export class DrawSettingsEntity {
     @Column({ name: 'name_style', type: 'enum', enum: NameStyle, enumName: 'draw_settings_name_style_enum' })
     nameStyle: NameStyle;
 
-    // How much the display's red background is darkened.
+    // The colour of the display's background.
+    @Column({
+        name: 'background_color',
+        type: 'enum',
+        enum: BackgroundColor,
+        enumName: 'draw_settings_background_color_enum',
+    })
+    backgroundColor: BackgroundColor;
+
+    // How much the display's background is darkened.
     @Column({ name: 'darkness_percent', type: 'smallint' })
     darknessPercent: number;
 

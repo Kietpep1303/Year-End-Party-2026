@@ -1,9 +1,10 @@
-// A CSV file (as Excel saves it) turned into roster lines: "code<TAB>name", or the one column as it is. The delimiter is the one
+// A CSV file (as Excel saves it) turned into roster lines: "code<TAB>name<TAB>department" (the first three columns: Employee ID,
+// Name, Dept), or the one column as it is. The delimiter is the one
 // the first line uses most (tab, semicolon or comma, outside quotes); quoted fields may hold the delimiter and "" for a quote.
 // A header line ("Code", "Mã", "STT", "ID"...) is left out.
 
 const DELIMITERS = ["\t", ";", ","] as const;
-const HEADER = /^(code|mã|ma|stt|id|số)(?=\s|$)/i;
+const HEADER = /^(code|mã|ma|stt|id|số|employee)(?=\s|$)/i;
 
 function countOutsideQuotes(line: string, delimiter: string): number {
   let count = 0;
@@ -41,9 +42,16 @@ export function csvToRoster(text: string): string {
   const lines = text.replace(/^\uFEFF/, "").split(/\r\n|\n|\r/).filter((line) => line.trim() !== "");
   if (!lines.length) return "";
   const delimiter = DELIMITERS.reduce((best, candidate) => (countOutsideQuotes(lines[0], candidate) > countOutsideQuotes(lines[0], best) ? candidate : best));
-  const rows = lines.map((line) => splitCsvLine(line, delimiter).filter(Boolean)).filter((fields) => fields.length > 0);
+  // A row keeps its empty columns (no name, but a department), up to the last one filled.
+  const rows = lines
+    .map((line) => {
+      const fields = splitCsvLine(line, delimiter).slice(0, 3);
+      while (fields.length && !fields.at(-1)) fields.pop();
+      return fields;
+    })
+    .filter((fields) => fields.length > 0);
   if (rows.length && HEADER.test(rows[0][0])) rows.shift();
-  return rows.map(([first, ...rest]) => (rest.length ? `${first}\t${rest.join(" ")}` : first)).join("\n");
+  return rows.map((fields) => fields.join("\t")).join("\n");
 }
 
 // Excel's own files cannot be read here; the user saves them as CSV first.

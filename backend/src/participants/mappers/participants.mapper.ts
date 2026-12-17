@@ -10,6 +10,7 @@ export class ParticipantsMapper {
         dto.id = participant.id;
         dto.code = participant.code;
         dto.name = participant.name;
+        dto.department = participant.department;
         dto.isActive = participant.isActive;
         dto.createdAt = participant.createdAt;
         dto.updatedAt = participant.updatedAt;

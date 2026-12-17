@@ -13,6 +13,10 @@ export class ParticipantsEntity {
     @Column({ name: 'name', type: 'varchar', length: 120, default: '' })
     name: string;
 
+    // The department ("Dept" on the participants sheet); empty when not known.
+    @Column({ name: 'department', type: 'varchar', length: 120, default: '' })
+    department: string;
+
     @Column({ name: 'is_active', type: 'boolean', default: true })
     isActive: boolean;
 

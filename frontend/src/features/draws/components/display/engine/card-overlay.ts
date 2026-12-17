@@ -1,6 +1,6 @@
 import { context2d, displayFonts, makeCanvas, roundRectPath } from "./canvas";
 import { easeBack, easeOut, seg } from "./math";
-import { nameFontSize } from "./layout";
+import { nameCenterY, nameFontSize } from "./layout";
 
 // How a winner's name comes in once the code has stopped.
 export type NameStyle = "rise" | "type" | "flip" | "stamp";
@@ -113,7 +113,7 @@ export function drawStampCanvas(canvas: HTMLCanvasElement, h: number, seed: numb
 function drawName(g: CanvasRenderingContext2D, content: OverlayContent) {
   const { h, nameProgress: progress, style, nameCenterX: cx } = content;
   const fitted = fitName(g, h, content.nameMaxWidth, content.name);
-  const y = h * 0.4;
+  const y = nameCenterY(h);
   g.save();
   g.translate(cx, 0);
   g.scale(fitted.squeeze, 1);

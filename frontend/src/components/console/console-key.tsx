@@ -11,7 +11,7 @@ type ConsoleKeyProps = Omit<ComponentProps<"button">, "title"> & {
   art?: ReactNode;
   title: ReactNode;
   sub?: ReactNode;
-  // fire: the one red key, big. armed: waiting for a second press to confirm.
+  // fire: the one red key. armed: waiting for a second press to confirm.
   tone?: "default" | "fire" | "armed";
   // The fire key while it is held.
   active?: boolean;
@@ -58,7 +58,7 @@ export function ConsoleKey({ label, number, art, title, sub, tone = "default", a
             icon && "has-[>svg]:w-auto has-[>svg]:rounded-lg has-[>svg]:bg-foreground/5 has-[>svg]:p-2.5 has-[>svg]:text-muted-foreground [&>svg]:size-7",
             icon && pressed && "has-[>svg]:bg-primary/25 has-[>svg]:text-info",
             icon && armed && "has-[>svg]:bg-destructive/20 has-[>svg]:text-destructive",
-            fire && "brand-tile my-auto w-auto rounded-2xl p-6 text-white shadow-[0_0.75rem_2rem_rgb(212_10_28/0.35)] [&>svg]:size-16",
+            fire && "brand-tile my-auto w-auto rounded-2xl p-4 text-white shadow-[0_0.75rem_2rem_rgb(212_10_28/0.35)] [&>svg]:size-10",
             fire && active && "[&>svg]:animate-pulse",
           )}
         >
@@ -66,7 +66,7 @@ export function ConsoleKey({ label, number, art, title, sub, tone = "default", a
         </span>
       )}
       {/* A line height of 1.4 or more: Vietnamese stacks its marks above the letters (Ể, Ắ), and truncate would cut them. */}
-      <span className={cn("block max-w-full truncate text-xl leading-snug font-semibold tracking-tight", fire && "text-5xl leading-normal font-bold tracking-tighter")}>
+      <span className={cn("block max-w-full truncate text-xl leading-snug font-semibold tracking-tight", fire && "text-3xl leading-normal font-bold tracking-tight")}>
         {title}
       </span>
       {sub != null && (

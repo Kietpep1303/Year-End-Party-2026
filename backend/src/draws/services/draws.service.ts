@@ -20,14 +20,18 @@ import { DrawLiveStateService } from '@src/draws/services/drawLiveState.service'
 import { LiveEventsService } from '@libs/services/liveEvents.module';
 
 // Import dtos.
-import { CreateRerollRequestDto, UpdateStageRequestDto } from '@src/draws/dto/drawsRequest.dto';
-import { LiveStateResponseDto } from '@src/draws/dto/drawsResponse.dto';
+import { CreateRerollRequestDto, GetDrawResultsRequestDto, UpdateStageRequestDto } from '@src/draws/dto/drawsRequest.dto';
+import { DrawResultsResponseDto, LiveStateResponseDto } from '@src/draws/dto/drawsResponse.dto';
+
+// Import mappers.
+import { DrawsMapper, rollingPositions } from '@src/draws/mappers/draws.mapper';
 
 // Import constants.
 import { BOARD_WIPE_MS } from '@libs/common/constants/draws.constants';
 
 // Import enums.
 import { DrawRerollPhase, DrawRevealOutcome, DrawShowCue } from '@libs/common/enums/draws/draws.enum';
+import { PrizeTier } from '@libs/common/enums/prizes/prizeTier.enum';
 
 // Import utils.
 import { countRevealed } from '@src/draws/utils/drawBoard.util';
@@ -82,13 +86,15 @@ export class DrawsService {
         }
     }
 
-    private async getCurrentBoard(manager: EntityManager): Promise<{ round: DrawRoundsEntity; board: DrawBoardsEntity } | null> {
+    // The board on the display: the newest one of the prize on the stage, in the open round.
+    private async getCurrentBoard(stage: DrawStageEntity, manager: EntityManager): Promise<{ round: DrawRoundsEntity; board: DrawBoardsEntity } | null> {
         const round = await this.drawRoundsRepository.getOpenRound(manager);
-        const board = round ? await this.drawBoardsRepository.getLatestBoardOfRound(round.id, manager) : null;
+        const board = round ? await this.drawBoardsRepository.getLatestBoardOfPrize(round.id, stage.prizeTier, manager) : null;
         return round && board ? { round, board } : null;
     }
 
-    // Who may not win again in the round: everyone rerolled out of it (they did not come up), and with "no repeat" every winner so far.
+    // Who may not win again in the round: everyone rerolled out of it (they did not come up), and with "no repeat" every winner so far,
+    // of every prize.
     private async getRoundWinners(roundId: string, noRepeat: boolean, manager: EntityManager): Promise<Pick<DrawWinner, 'participantId' | 'numberValue'>[]> {
         const rerolledOut = await this.drawRerollsRepository.getRerolledOutOfRound(roundId, manager);
         return noRepeat ? [...rerolledOut, ...(await this.drawCellsRepository.getRevealedWinnersOfRound(roundId, manager))] : rerolledOut;
@@ -101,11 +107,11 @@ export class DrawsService {
         return pickWinners(participants, { min: settings.minNumber, max: settings.maxNumber }, count, exclusionsOf(taken));
     }
 
-    // The next board of the round, its winners picked now. It may hold fewer cards than asked (nobody left), or none.
-    private async createNextBoard(round: DrawRoundsEntity, manager: EntityManager): Promise<void> {
-        const previous = await this.drawBoardsRepository.getLatestBoardOfRound(round.id, manager);
+    // The prize's next board in the round, its winners picked now. It may hold fewer cards than asked (nobody left), or none.
+    private async createNextBoard(round: DrawRoundsEntity, prizeTier: PrizeTier, manager: EntityManager): Promise<void> {
+        const previous = await this.drawBoardsRepository.getLatestBoardOfPrize(round.id, prizeTier, manager);
         const base = previous ? previous.base + countRevealed(await this.drawCellsRepository.getCellsOfBoard(previous.id, manager)) : 0;
-        const board = await this.drawBoardsRepository.createBoard({ roundId: round.id, number: (previous?.number ?? 0) + 1, base }, manager);
+        const board = await this.drawBoardsRepository.createBoard({ roundId: round.id, prizeTier, number: (previous?.number ?? 0) + 1, base }, manager);
 
         const settings = await this.settingsRepository.getSettings(manager);
         const winners = await this.pickWinners(settings.winnersPerBoard, await this.getRoundWinners(round.id, settings.noRepeat, manager), manager);
@@ -113,8 +119,31 @@ export class DrawsService {
     }
 
     // --- Service methods ---
-    // New Board In: a new board, behind its page on the display ("BẢNG 02 · 50 NGƯỜI TRÚNG") until New Board Out. Winners already
-    // shown stay winners of the round.
+    // New Board In: the next board of the prize on the stage, behind its page on the display ("LƯỢT 2") until New Board Out. Winners
+    // already shown stay winners of the round.
+    // Every board of a prize in the open round, read as one moment of the database (as the live state is).
+    @HandleServiceError(ErrorCode.GET_DRAW_RESULTS_SERVICE)
+    async getDrawResults(dto: GetDrawResultsRequestDto): Promise<DrawResultsResponseDto> {
+        return await this.dataSource.transaction('REPEATABLE READ', async (transactionManager) => {
+            const stage = await this.drawStageRepository.getStage(transactionManager);
+            const round = await this.drawRoundsRepository.getOpenRound(transactionManager);
+            const boards = round ? await this.drawBoardsRepository.getBoardsOfPrize(round.id, dto.prizeTier, transactionManager) : [];
+            // Only the board on the display can have a reroll rolling.
+            const rolling = dto.prizeTier === stage.prizeTier ? rollingPositions(stage) : new Set<number>();
+            const latestId = boards.at(-1)?.id;
+
+            const results = new DrawResultsResponseDto();
+            results.prizeTier = dto.prizeTier;
+            results.roundNumber = round?.number ?? null;
+            results.boards = [];
+            for (const board of boards) {
+                const cells = await this.drawCellsRepository.getCellsOfBoard(board.id, transactionManager);
+                results.boards.push(DrawsMapper.toBoardResponseDto(board, cells, board.id === latestId ? rolling : new Set()));
+            }
+            return results;
+        });
+    }
+
     @HandleServiceError(ErrorCode.CREATE_BOARD_SERVICE)
     async createBoard(): Promise<LiveStateResponseDto> {
         return await this.runCommand(async (transactionManager) => {
@@ -122,23 +151,23 @@ export class DrawsService {
             this.assertNoReroll(stage);
 
             const round = (await this.drawRoundsRepository.getOpenRound(transactionManager)) ?? (await this.drawRoundsRepository.createRound(transactionManager));
-            await this.createNextBoard(round, transactionManager);
+            await this.createNextBoard(round, stage.prizeTier, transactionManager);
             await this.drawStageRepository.updateStage({ boardVisible: true, boardIntro: true, boardShownAt: new Date() }, transactionManager);
         });
     }
 
-    // Clear the results: the round ends (its winners may win again) and a new one starts with a new board, behind its page like
-    // New Board In. Also ends a reroll left running.
+    // Clear the results: the round ends for every prize (its winners may win again) and a new one starts with a new board of the prize
+    // on the stage, behind its page like New Board In. Also ends a reroll left running.
     @HandleServiceError(ErrorCode.RESET_DRAWS_SERVICE)
     async resetDraws(): Promise<LiveStateResponseDto> {
         return await this.runCommand(async (transactionManager) => {
-            await this.lockAndGetStage(transactionManager);
+            const stage = await this.lockAndGetStage(transactionManager);
 
             const openRound = await this.drawRoundsRepository.getOpenRound(transactionManager);
             if (openRound) await this.drawRoundsRepository.endRound(openRound.id, transactionManager);
 
             const round = await this.drawRoundsRepository.createRound(transactionManager);
-            await this.createNextBoard(round, transactionManager);
+            await this.createNextBoard(round, stage.prizeTier, transactionManager);
             await this.drawStageRepository.updateStage({ boardVisible: true, boardIntro: true, boardShownAt: new Date(), rerollPhase: null, rerollPositions: [] }, transactionManager);
         });
     }
@@ -147,7 +176,16 @@ export class DrawsService {
     async updateStage(dto: UpdateStageRequestDto): Promise<LiveStateResponseDto> {
         return await this.runCommand(async (transactionManager) => {
             const stage = await this.lockAndGetStage(transactionManager);
-            const patch: DrawStagePatch = { headerVisible: dto.headerVisible, prizeTier: dto.prizeTier };
+            const patch: DrawStagePatch = { headerVisible: dto.headerVisible };
+
+            // Another prize brings its own board (or none yet): the page of the last one goes, and no card is fired until the board's
+            // wipe is over.
+            if (dto.prizeTier !== undefined && dto.prizeTier !== stage.prizeTier) {
+                this.assertNoReroll(stage);
+                patch.prizeTier = dto.prizeTier;
+                patch.boardIntro = false;
+                patch.boardShownAt = new Date();
+            }
 
             if (dto.boardVisible !== undefined && dto.boardVisible !== stage.boardVisible) {
                 this.assertNoReroll(stage);
@@ -185,7 +223,7 @@ export class DrawsService {
             this.assertBoardScene(stage);
             if (!stage.boardVisible || stage.boardIntro) throw new CustomException(HttpStatus.CONFLICT, ErrorCode.DRAW_BOARD_HIDDEN, 'The board is out. Bring it in first.');
 
-            const current = await this.getCurrentBoard(transactionManager);
+            const current = await this.getCurrentBoard(stage, transactionManager);
             if (!current) throw new CustomException(HttpStatus.NOT_FOUND, ErrorCode.DRAW_BOARD_NOT_FOUND, 'There is no board yet.');
 
             const positions = [...dto.positions].sort((a, b) => a - b);
@@ -250,13 +288,13 @@ export class DrawsService {
             if (!stage.boardVisible || stage.boardIntro || stage.rerollPhase || stage.showCue !== DrawShowCue.Board) return DrawRevealOutcome.Unavailable;
             if (Date.now() < stage.boardShownAt.getTime() + BOARD_WIPE_MS) return DrawRevealOutcome.Wait;
 
-            const current = await this.getCurrentBoard(transactionManager);
+            const current = await this.getCurrentBoard(stage, transactionManager);
             if (!current) return DrawRevealOutcome.Unavailable;
 
             const cell = await this.drawCellsRepository.lockNextUnrevealedCell(current.board.id, transactionManager);
             if (!cell) return DrawRevealOutcome.BoardFinished;
 
-            await this.drawCellsRepository.revealCell(cell.id, stage.prizeTier, transactionManager);
+            await this.drawCellsRepository.revealCell(cell.id, current.board.prizeTier, transactionManager);
             return DrawRevealOutcome.Revealed;
         });
 

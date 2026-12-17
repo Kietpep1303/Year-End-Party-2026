@@ -14,6 +14,7 @@ export class SettingsMapper {
         dto.firePerSecond = settings.firePerSecond;
         dto.nameDelaySeconds = settings.nameDelaySeconds;
         dto.nameStyle = settings.nameStyle;
+        dto.backgroundColor = settings.backgroundColor;
         dto.darknessPercent = settings.darknessPercent;
         dto.sound = settings.sound;
         dto.fireworks = settings.fireworks;

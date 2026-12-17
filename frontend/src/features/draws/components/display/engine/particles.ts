@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 import { CONFETTI_FRAGMENT, CONFETTI_VERTEX, GLOW_FRAGMENT, POINT_VERTEX, SPARK_FRAGMENT } from "./shaders";
-import { pick, rnd } from "./math";
+import { lerp, pick, rnd } from "./math";
 import type { Timeline } from "./timeline";
 
 export type Rgb = [number, number, number];
@@ -21,6 +21,9 @@ type Confetto = {
   terminal: number; sway: number; freq: number; phase: number;
   life: number; size: number; color: Rgb; rot: number; spin: number;
 };
+
+// A firework on its way up, from below the screen to where it bursts.
+type Rocket = { x0: number; y0: number; x1: number; y1: number; t: number; duration: number; burst: () => void };
 
 // The warm colours of the fireworks.
 const FIREWORK_COLORS: Rgb[] = [[1, 0.84, 0.5], [1, 0.95, 0.82], [1, 0.62, 0.36], [1, 0.36, 0.32], [0.98, 0.72, 0.3]];
@@ -92,6 +95,7 @@ export class ParticleSystem {
   private readonly glowPool: PointPool<Particle>;
   private readonly confettiPool: PointPool<Confetto>;
   private readonly rotations: Float32Array;
+  private rockets: Rocket[] = [];
 
   constructor(scene: THREE.Scene, pointScale: number, private readonly timeline: Timeline) {
     const material = (fragmentShader: string, vertexShader = POINT_VERTEX, additive = false) =>
@@ -166,8 +170,10 @@ export class ParticleSystem {
     this.timeline.later(220, () => this.shell(at.x + rnd(-160, 160) * scale, at.y + rnd(60, 150) * scale, at.z, scale * 0.85, 90, 480, pick(FIREWORK_COLORS), c1));
   }
 
-  // The whole board is drawn: big shells across the screen. `onBoom` plays the sound of each.
-  celebrate(onBoom: () => void) {
+  // The whole board is drawn: big shells across the screen, each one shot up from the bottom edge on a trail of sparks and
+  // bursting at the top of its climb (`rise` false: they burst in place, for reduced motion). `onLaunch` and `onBoom` play the
+  // sounds of each.
+  celebrate({ rise, onLaunch, onBoom }: { rise: boolean; onLaunch: () => void; onBoom: () => void }) {
     if (!this.fireworksEnabled) return;
     for (let k = 0; k < 9; k++) {
       this.timeline.later(k * 260 + rnd(0, 160), () => {
@@ -175,9 +181,14 @@ export class ParticleSystem {
         const y = rnd(-60, 330);
         const c1 = pick(FIREWORK_COLORS);
         const c2 = pick(FIREWORK_COLORS);
-        this.shell(x, y, 120, 1.9, 230, 620, c1, c2);
-        this.shell(x, y, 120, 1.9, 90, 280, c2, c1);
-        onBoom();
+        const burst = () => {
+          this.shell(x, y, 120, 1.9, 230, 620, c1, c2);
+          this.shell(x, y, 120, 1.9, 90, 280, c2, c1);
+          onBoom();
+        };
+        if (!rise) return burst();
+        this.rockets.push({ x0: x + rnd(-90, 90), y0: -600, x1: x, y1: y, t: 0, duration: rnd(0.95, 1.3), burst });
+        onLaunch();
       });
     }
   }
@@ -196,9 +207,38 @@ export class ParticleSystem {
   }
 
   step(dt: number) {
+    this.stepRockets(dt);
     this.stepParticles(this.sparksPool, dt);
     this.stepParticles(this.glowPool, dt);
     this.stepConfetti(dt);
+  }
+
+  // Each rocket slows as it climbs: a bright head and a trail of sparks falling behind it, then the burst.
+  private stepRockets(dt: number) {
+    this.rockets = this.rockets.filter((rocket) => {
+      rocket.t += dt;
+      const u = Math.min(1, rocket.t / rocket.duration);
+      const e = 1 - (1 - u) * (1 - u);
+      const x = lerp(rocket.x0, rocket.x1, e);
+      const y = lerp(rocket.y0, rocket.y1, e);
+      this.glow(x, y, 120, 120, 0.1, [1, 0.72, 0.4]);
+      this.glow(x, y, 121, 40, 0.08, [1, 1, 0.92]);
+      for (let i = 0; i < 4; i++) {
+        this.emit(
+          {
+            x: x + rnd(-4, 4), y: y - rnd(0, 14), z: 120,
+            vx: rnd(-40, 40), vy: rnd(-160, -50), vz: 0,
+            life: rnd(0.4, 0.8), max: 0.8, size: rnd(5, 9),
+            color: Math.random() < 0.7 ? [1, 0.78, 0.42] : [1, 0.95, 0.8],
+            gravity: 200, drag: 1.5,
+          },
+          true,
+        );
+      }
+      if (u < 1) return true;
+      rocket.burst();
+      return false;
+    });
   }
 
   private stepParticles(pool: PointPool<Particle>, dt: number) {

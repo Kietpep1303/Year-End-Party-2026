@@ -1,7 +1,7 @@
 import type { common as en } from "../en/common";
 
 export const common: typeof en = {
-  appName: "Lucky Draw",
+  appName: "YEP Control",
   cancel: "Huỷ",
   close: "Đóng",
   save: "Lưu",

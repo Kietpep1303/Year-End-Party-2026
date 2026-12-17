@@ -5,6 +5,7 @@ import { IsBoolean, IsEnum, IsInt, Max, Min } from 'class-validator';
 import { SETTINGS_LIMITS } from '@libs/common/constants/settings.constants';
 
 // Import enums.
+import { BackgroundColor } from '@libs/common/enums/settings/backgroundColor.enum';
 import { NameStyle } from '@libs/common/enums/settings/nameStyle.enum';
 
 // Import decorators.
@@ -62,6 +63,11 @@ export class UpdateSettingsRequestDto {
     @IsOptionalNonNull()
     @IsEnum(NameStyle)
     nameStyle?: NameStyle;
+
+    @ApiPropertyOptional({ enum: BackgroundColor, enumName: 'BackgroundColor', example: BackgroundColor.Red, description: "The colour of the display's background." })
+    @IsOptionalNonNull()
+    @IsEnum(BackgroundColor)
+    backgroundColor?: BackgroundColor;
 
     @ApiPropertyOptional({ example: 22, minimum: DARKNESS_MIN, maximum: DARKNESS_MAX, description: 'How much the red background is darkened, in percent.' })
     @IsOptionalNonNull()

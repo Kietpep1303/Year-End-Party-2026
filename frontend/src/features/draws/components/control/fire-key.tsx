@@ -9,12 +9,13 @@ import { useT } from "@/lib/i18n/use-t";
 
 type FireKeyProps = {
   state: LiveState;
+  number: string;
   className?: string;
 };
 
 // The red key: hold it (or Space, or a clicker's Next) and the cards are fired one after another at the set rate; a tap fires
 // one. Off while there is nothing to fire: a show scene on screen, no board, the page before the board up, a hidden board, a finished one, or a reroll on screen.
-export function FireKey({ state, className }: FireKeyProps) {
+export function FireKey({ state, number, className }: FireKeyProps) {
   const t = useT();
   const { board, stage, settings } = state;
   const blocked =
@@ -56,7 +57,7 @@ export function FireKey({ state, className }: FireKeyProps) {
       tone="fire"
       active={holding}
       label={t("draws.pad.fireLabel")}
-      number="01"
+      number={number}
       art={<CrosshairIcon strokeWidth={1.5} />}
       title={title}
       sub={sub}

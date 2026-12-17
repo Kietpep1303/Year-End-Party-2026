@@ -5,8 +5,8 @@ import { useSyncExternalStore, type ComponentType } from "react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
-import { ConsoleKeyDemo, ConsolePanelDemo, QueryBoundaryDemo, StepperDemo, TierSwatchDemo, ToggleSwitchDemo } from "./console-demos";
-import { ControlSectionDemo, ControlShellDemo, DataTableDemo, EmptyValueDemo, FilterBarDemo, FilterSelectDemo, LanguageSwitcherDemo, MilwaukeeLogoDemo, NotFoundScreenDemo, ResultCountDemo, SearchBarDemo, SegmentedControlDemo, TablePaginationDemo } from "./shared-demos";
+import { ConsoleKeyDemo, ConsoleKeyGroupDemo, ConsolePanelDemo, QueryBoundaryDemo, StepperDemo, TierSwatchDemo, ToggleSwitchDemo } from "./console-demos";
+import { ControlShellBackDemo, ControlShellDemo, DataTableDemo, EmptyValueDemo, FilterBarDemo, FilterSelectDemo, LanguageSwitcherDemo, MilwaukeeLogoDemo, NotFoundScreenDemo, ResultCountDemo, SearchBarDemo, SegmentedControlDemo, TablePaginationDemo } from "./shared-demos";
 import { TypeScaleDemo } from "./type-scale-demo";
 import { AlertDemo, BadgeDemo, ButtonDemo, CardDemo, CheckboxDemo, DialogDemo, EmptyDemo, FieldDemo, InputDemo, InputGroupDemo, KbdDemo, LabelDemo, SeparatorDemo, SkeletonDemo, SonnerDemo, SpinnerDemo, TableDemo, TextareaDemo, TooltipDemo } from "./ui-demos";
 
@@ -252,6 +252,13 @@ const ENTRIES: Entry[] = [
     Demo: ConsoleKeyDemo,
   },
   {
+    section: "actions",
+    title: "Console Key Group",
+    files: ["console/console-key-group"],
+    description: "A card holding a few keys of one thing stacked top to bottom (header In / Out, board In / Out): the one that is on now is lit.",
+    Demo: ConsoleKeyGroupDemo,
+  },
+  {
     section: "inputs",
     title: "Stepper",
     files: ["forms/stepper"],
@@ -290,15 +297,15 @@ const ENTRIES: Entry[] = [
     section: "layouts",
     title: "Control Shell",
     files: ["layouts/control-shell"],
-    description: "Frame of the control panel: a console that fills the window (never scrolls), a top card with the brand, the numbered page tabs (a tab can stay lit on its sub-pages), the actions and the language.",
+    description: "Frame of the control panel: a console that fills the window (never scrolls), a top card with the brand, the numbered page tabs, the actions and the language.",
     Demo: ControlShellDemo,
   },
   {
     section: "layouts",
-    title: "Control Section",
-    files: ["layouts/control-section", "layouts/control-tabs"],
-    description: "Sub-pages of one page under the top bar (the draw's Control, Results and Settings under Scene 04): a card with the way back, what they belong to and their own numbered tabs, then the sub-page.",
-    Demo: ControlSectionDemo,
+    title: "Control Shell · Back",
+    files: ["layouts/control-shell", "layouts/control-tabs"],
+    description: "The same frame in a part with its own pages (the Lucky Draw's Controller, Participants, Results, Settings): the arrow back to Home and the part's name come between the brand and the tabs.",
+    Demo: ControlShellBackDemo,
   },
   {
     section: "layouts",

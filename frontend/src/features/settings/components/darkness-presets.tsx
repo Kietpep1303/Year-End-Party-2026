@@ -15,7 +15,7 @@ const PRESETS = [
   { key: "dark", percent: 40, swatch: "bg-[linear-gradient(90deg,#8a060c,#5e0207)]" },
 ] as const;
 
-// How dark the big screen's background is, in one tap: Light, Standard or Dark. Applies at once.
+// How dark the big screen's background is, in one tap: Light, Normal or Dark. Applies at once.
 export function DarknessPresets({ className }: { className?: string }) {
   const t = useT();
   const settings = useSettings();
@@ -40,11 +40,11 @@ export function DarknessPresets({ className }: { className?: string }) {
               checked && "bg-primary-subtle inset-ring inset-ring-primary/45 enabled:hover:bg-primary-subtle",
             )}
           >
-            <span aria-hidden className={cn("h-3.5 w-full rounded", preset.swatch)} />
-            <span className="truncate text-sm font-medium">
-              {t(`settings.darknessPresets.${preset.key}`)}
-              <small className={cn("ml-1.5 font-normal text-dim", checked && "text-info")}>{preset.percent}%</small>
+            <span className="flex w-full items-center gap-1.5">
+              <span aria-hidden className={cn("h-3.5 min-w-0 flex-1 rounded", preset.swatch)} />
+              <small className={cn("shrink-0 text-xs text-dim", checked && "text-info")}>{preset.percent}%</small>
             </span>
+            <span className="w-full truncate text-sm font-medium">{t(`settings.darknessPresets.${preset.key}`)}</span>
           </button>
         );
       })}

@@ -3,6 +3,8 @@ export const errors = {
   generic: "Something went wrong. Please try again.",
   network: "Cannot reach the server. Check your connection and try again.",
   validation: "Some fields are not valid. Check them and try again.",
+  participantNotFound: "This participant is no longer in the list. The list has been reloaded.",
+  participantCodeExists: "This employee ID is already in the list.",
   rosterInvalid: "Some lines of the list cannot be read. Fix them and try again.",
   numberRangeInvalid: "The lowest number must not be above the highest.",
   boardNotFound: "There is no board yet. Make a new board first.",

@@ -1,32 +1,33 @@
-// GLSL of the display: the red background, the light points (sparks, fireworks), the confetti and the card.
+// GLSL of the display: the red (or steel grey) background, the light points (sparks, fireworks), the confetti and the card.
 // Kept as in the Revision 9 design; only the JS around them was split up.
 
 export const VERTEX_PLAIN = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
 export const VERTEX_FULLSCREEN = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
 
 // Radial red, a few soft warm blobs drifting, darkening (uDark), a vignette, rare twinkles, a little film grain, and the warm
-// flash in the middle when the show's gift box pops (uFlash).
+// flash in the middle when the show's gift box pops (uFlash). uSteel (0–1) turns it steel grey and cool (Scene 05, the fourth prize).
 export const BACKGROUND_FRAGMENT = `
-varying vec2 vUv; uniform float uTime; uniform float uDark; uniform float uFlash;
+varying vec2 vUv; uniform float uTime; uniform float uDark; uniform float uFlash; uniform float uSteel;
+vec3 th(vec3 red, vec3 steel){ return mix(red, steel, uSteel); }
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main(){
   vec2 p = vUv; vec2 A = vec2(1.7778, 1.0); float t = uTime;
   float r = length((p - vec2(0.5, 0.52)) * A);
-  vec3 col = mix(vec3(0.93, 0.04, 0.07), vec3(0.74, 0.0, 0.04), smoothstep(0.0, 1.1, r));
+  vec3 col = mix(th(vec3(0.93, 0.04, 0.07), vec3(0.47, 0.53, 0.61)), th(vec3(0.74, 0.0, 0.04), vec3(0.17, 0.2, 0.26)), smoothstep(0.0, 1.1, r));
   for (int i = 0; i < 7; i++) {
     float fi = float(i);
     vec2 bc = vec2(fract(0.11 + fi * 0.37 + t * 0.003 * (1.0 + fi * 0.3)), 0.25 + 0.5 * fract(fi * 0.61 + 0.2) + 0.03 * sin(t * 0.15 + fi));
     float br = 0.04 + 0.05 * fract(fi * 0.73);
-    col += vec3(1.0, 0.7, 0.45) * smoothstep(br, br * 0.7, length((p - bc) * A)) * 0.05;
+    col += th(vec3(1.0, 0.7, 0.45), vec3(0.78, 0.88, 1.0)) * smoothstep(br, br * 0.7, length((p - bc) * A)) * 0.05;
   }
   col *= 1.0 - uDark;
   col *= 1.0 - (0.18 + uDark * 0.5) * pow(clamp(length((p - 0.5) * vec2(1.15, 1.0)) * 1.3, 0.0, 1.0), 2.4);
   vec2 g = p * vec2(40.0, 22.5); vec2 id = floor(g); vec2 fr = fract(g) - 0.5; float h = hash(id + 11.0);
   vec2 o = (vec2(hash(id + 3.1), hash(id + 7.7)) - 0.5) * 0.6;
   float tw = pow(0.5 + 0.5 * sin(t * (0.5 + h) + h * 40.0), 4.0);
-  col += vec3(1.0, 0.85, 0.55) * smoothstep(0.07, 0.0, length(fr - o)) * step(0.97, h) * tw * 0.42;
+  col += th(vec3(1.0, 0.85, 0.55), vec3(0.86, 0.93, 1.0)) * smoothstep(0.07, 0.0, length(fr - o)) * step(0.97, h) * tw * 0.42;
   col += (hash(p * vec2(1920.0, 1080.0) + fract(t) * 91.0) - 0.5) * 0.012;
-  col += vec3(1.0, 0.93, 0.80) * uFlash * exp(-r * r * 2.6);
+  col += th(vec3(1.0, 0.93, 0.80), vec3(0.92, 0.96, 1.0)) * uFlash * exp(-r * r * 2.6);
   gl_FragColor = vec4(col, 1.0);
 }`;
 

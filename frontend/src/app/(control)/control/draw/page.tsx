@@ -1,6 +1,6 @@
 import { ControlPad } from "@/features/draws/components/control/control-pad";
 
-// /control/draw: run the draw (Scene 04).
-export default function ControlPage() {
+// /control/draw: the Lucky Draw's Controller (the draw scene on screen, 04 or 06).
+export default function DrawControllerPage() {
   return <ControlPad />;
 }

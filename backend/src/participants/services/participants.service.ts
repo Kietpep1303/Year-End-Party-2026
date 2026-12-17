@@ -8,8 +8,8 @@ import { ParticipantsRepository } from '@src/participants/repositories/participa
 import { LiveEventsService } from '@libs/services/liveEvents.module';
 
 // Import dtos.
-import { GetListOfParticipantsRequestDto, ReplaceParticipantsRequestDto } from '@src/participants/dto/participantsRequest.dto';
-import { GetListOfParticipantsResponseDto, ReplaceParticipantsResponseDto } from '@src/participants/dto/participantsResponse.dto';
+import { CreateParticipantRequestDto, GetListOfParticipantsRequestDto, ReplaceParticipantsRequestDto, UpdateParticipantRequestDto } from '@src/participants/dto/participantsRequest.dto';
+import { GetListOfParticipantsResponseDto, ParticipantResponseDto, ReplaceParticipantsResponseDto } from '@src/participants/dto/participantsResponse.dto';
 
 // Import mappers.
 import { ParticipantsMapper } from '@src/participants/mappers/participants.mapper';
@@ -24,7 +24,7 @@ import { CustomException } from '@libs/common/error-exceptions/customException';
 import { HandleServiceError } from '@libs/common/decorators/handleServiceError.decorator';
 import { ErrorCode } from '@libs/common/enums/errorCode.enum';
 
-// Serialises roster saves. Only a roster save creates participants, so this key also guards the "one row per code" rule on create
+// Serialises roster saves and single adds: both create participants, so this key guards the "one row per code" rule on create
 // (the unique index on code is the safety net).
 const ROSTER_LOCK_KEY = 'participants.roster';
 
@@ -70,8 +70,8 @@ export class ParticipantsService {
             const changes = planRosterChanges(existing, entries);
 
             await this.participantsRepository.createParticipants(changes.toCreate, transactionManager);
-            for (const update of changes.toUpdate) {
-                await this.participantsRepository.updateParticipant(update.id, { name: update.name, isActive: true }, transactionManager);
+            for (const { id, ...update } of changes.toUpdate) {
+                await this.participantsRepository.updateParticipant(id, { ...update, isActive: true }, transactionManager);
             }
             await this.participantsRepository.deactivateParticipants(changes.toDeactivate, transactionManager);
 
@@ -85,5 +85,39 @@ export class ParticipantsService {
 
         this.liveEventsService.notifyChanged();
         return { ...result, duplicateCodes };
+    }
+
+    // Add one participant (a new line of the sheet), active. A code already in the list, active or not, is refused.
+    @HandleServiceError(ErrorCode.CREATE_PARTICIPANT_SERVICE)
+    async createParticipant(dto: CreateParticipantRequestDto): Promise<ParticipantResponseDto> {
+        const participant = await this.dataSource.transaction(async (transactionManager) => {
+            await lockKey(transactionManager, ROSTER_LOCK_KEY);
+
+            const existing = await this.participantsRepository.getParticipantByCode(dto.code, transactionManager);
+            if (existing) throw new CustomException(HttpStatus.CONFLICT, ErrorCode.PARTICIPANT_CODE_EXISTS, 'A participant with this code already exists.', { code: dto.code });
+
+            const id = await this.participantsRepository.createParticipant({ code: dto.code, name: dto.name, department: dto.department ?? '' }, transactionManager);
+            return await this.participantsRepository.getParticipantById(id, transactionManager);
+        });
+
+        this.liveEventsService.notifyChanged();
+        return ParticipantsMapper.toResponseDto(participant!);
+    }
+
+    // Change a participant's name or department, or set them active or inactive (an inactive one is never drawn). Last write wins:
+    // each field is set outright, so there is nothing a stale write could undo but the field it sets.
+    @HandleServiceError(ErrorCode.EDIT_PARTICIPANT_SERVICE)
+    async updateParticipant(id: string, dto: UpdateParticipantRequestDto): Promise<ParticipantResponseDto> {
+        const participant = await this.dataSource.transaction(async (transactionManager) => {
+            const isLocked = await this.participantsRepository.lockParticipantById(id, transactionManager);
+            if (!isLocked) throw new CustomException(HttpStatus.NOT_FOUND, ErrorCode.PARTICIPANT_NOT_FOUND, 'Participant not found.');
+
+            const patch = Object.fromEntries(Object.entries({ name: dto.name, department: dto.department, isActive: dto.isActive }).filter(([, value]) => value !== undefined));
+            if (Object.keys(patch).length) await this.participantsRepository.updateParticipant(id, patch, transactionManager);
+            return await this.participantsRepository.getParticipantById(id, transactionManager);
+        });
+
+        this.liveEventsService.notifyChanged();
+        return ParticipantsMapper.toResponseDto(participant!);
     }
 }

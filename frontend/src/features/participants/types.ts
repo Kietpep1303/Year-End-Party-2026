@@ -2,18 +2,21 @@
 export type ParticipantListParams = {
   page?: number;
   limit?: number;
-  // Matches the code or the name.
+  // Matches the code, the name or the department.
   search?: string;
   isActive?: "true" | "false" | "all";
-  sortBy?: "code" | "name" | "isActive" | "createdAt" | "updatedAt";
+  sortBy?: "code" | "name" | "department" | "isActive" | "createdAt" | "updatedAt";
   sortOrder?: "asc" | "desc";
 };
 
 // ParticipantResponseDto. A participant left out of the last roster is inactive (kept, never drawn).
 export type Participant = {
   id: string;
+  // The employee ID the cards roll to.
   code: string;
   name: string;
+  // "" when not known.
+  department: string;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -33,7 +36,7 @@ export type ReplaceParticipantsResult = {
 export type RosterLineError = {
   line: number;
   text: string;
-  reason: "CodeTooLong" | "CodeCharacters" | "NameTooLong";
+  reason: "CodeTooLong" | "CodeCharacters" | "NameTooLong" | "DepartmentTooLong";
 };
 
 // The errorDetails of PARTICIPANT_ROSTER_INVALID.

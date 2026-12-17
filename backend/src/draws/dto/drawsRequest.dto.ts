@@ -30,7 +30,12 @@ export class UpdateStageRequestDto {
     @IsBoolean()
     boardIntro?: boolean;
 
-    @ApiPropertyOptional({ enum: PrizeTier, enumName: 'PrizeTier', example: PrizeTier.First, description: 'The tier on the display; cards fired from now on win it.' })
+    @ApiPropertyOptional({
+        enum: PrizeTier,
+        enumName: 'PrizeTier',
+        example: PrizeTier.First,
+        description: 'The prize on the display: its newest board comes on screen (none yet: no board), and the cards fired win it.',
+    })
     @IsOptionalNonNull()
     @IsEnum(PrizeTier)
     prizeTier?: PrizeTier;
@@ -77,4 +82,10 @@ export class LiveStreamRequestDto {
     @IsOptional()
     @IsIn(['display', 'control'])
     client?: 'display' | 'control';
+}
+
+export class GetDrawResultsRequestDto {
+    @ApiProperty({ enum: PrizeTier, enumName: 'PrizeTier', example: PrizeTier.Consolation, description: 'The prize whose boards are listed.' })
+    @IsEnum(PrizeTier)
+    prizeTier: PrizeTier;
 }

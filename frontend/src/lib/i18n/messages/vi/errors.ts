@@ -4,6 +4,8 @@ export const errors: typeof en = {
   generic: "Đã xảy ra lỗi. Vui lòng thử lại.",
   network: "Không kết nối được máy chủ. Kiểm tra kết nối rồi thử lại.",
   validation: "Có trường không hợp lệ. Kiểm tra lại rồi thử lại.",
+  participantNotFound: "Người này không còn trong danh sách. Danh sách đã tải lại.",
+  participantCodeExists: "Mã nhân viên này đã có trong danh sách.",
   rosterInvalid: "Có dòng trong danh sách không đọc được. Sửa lại rồi thử lại.",
   numberRangeInvalid: "Số nhỏ nhất không được lớn hơn số lớn nhất.",
   boardNotFound: "Chưa có bảng nào. Hãy tạo bảng mới trước.",

@@ -78,7 +78,7 @@ describe('Participants (e2e)', () => {
     describe('sorts by every column, both ways', () => {
         // C3 is inactive; the timestamps are set so each column has its own order.
         beforeEach(async () => {
-            await replace('B2 - Zed\nA1 - Mai\nC3 - An');
+            await replace('B2\tZed\tAdmin\nA1\tMai\tSales\nC3\tAn\tHR');
             await replace('B2 - Zed\nA1 - Mai');
             await ctx.db.query(`
                 UPDATE "participants"."participants" SET
@@ -90,6 +90,7 @@ describe('Participants (e2e)', () => {
         const ascending: Record<Exclude<(typeof PARTICIPANT_SORT_FIELDS)[number], 'isActive'>, string[]> = {
             code: ['A1', 'B2', 'C3'],
             name: ['C3', 'A1', 'B2'],
+            department: ['B2', 'C3', 'A1'],
             createdAt: ['C3', 'B2', 'A1'],
             updatedAt: ['A1', 'C3', 'B2'],
         };
@@ -103,6 +104,46 @@ describe('Participants (e2e)', () => {
             expect((await codes('isActive=all&sortBy=isActive&sortOrder=asc'))[0]).toBe('C3');
             expect((await codes('isActive=all&sortBy=isActive&sortOrder=desc'))[2]).toBe('C3');
         });
+    });
+
+    it('adds one participant, and refuses a code already in the list', async () => {
+        await replace('1001 - Nguyễn Văn A');
+        await ctx.call('PATCH', `/participants/${(await list()).json.data[0].id}`, { isActive: false });
+
+        const added = await ctx.call('POST', '/participants', { code: ' ab-7 ', name: '  Trần   Thị B ', department: 'Sales' });
+        expect(added.status).toBe(201);
+        expect(added.json).toMatchObject({ code: 'AB-7', name: 'Trần Thị B', department: 'Sales', isActive: true });
+
+        const again = await ctx.call('POST', '/participants', { code: '1001', name: 'Someone' });
+        expect(statuses([again])).toEqual([`409:${ErrorCode.PARTICIPANT_CODE_EXISTS}`]);
+        expect(statuses([await ctx.call('POST', '/participants', { code: 'A_B', name: 'X' }), await ctx.call('POST', '/participants', { code: '123456789', name: 'X' })])).toEqual(
+            Array(2).fill(`400:${ErrorCode.DTO_VALIDATION_ERROR}`),
+        );
+        expect(await codes('search=sales')).toEqual(['AB-7']);
+    });
+
+    it('changes a name or department, and sets a participant inactive and active again', async () => {
+        await replace('1001 - Nguyễn Văn A\n1002 - Trần Thị B');
+        const id = (await list()).json.data[0].id;
+
+        const renamed = await ctx.call('PATCH', `/participants/${id}`, { name: 'Nguyễn Văn An', department: 'HR' });
+        expect(renamed.json).toMatchObject({ code: '1001', name: 'Nguyễn Văn An', department: 'HR', isActive: true });
+
+        expect((await ctx.call('PATCH', `/participants/${id}`, { isActive: false })).json).toMatchObject({ name: 'Nguyễn Văn An', isActive: false });
+        expect(await codes('')).toEqual(['1002']);
+        expect((await ctx.call('GET', '/draws/live')).json.participantCount).toBe(1);
+        expect((await ctx.call('PATCH', `/participants/${id}`, { isActive: true })).json.isActive).toBe(true);
+
+        const missing = await ctx.call('PATCH', '/participants/3f1c2b4e-6a7d-4c3e-9b1a-2d5e8f0a1b2c', { isActive: false });
+        expect(statuses([missing, await ctx.call('PATCH', `/participants/${id}`, { isActive: 'no' })])).toEqual([`404:${ErrorCode.PARTICIPANT_NOT_FOUND}`, `400:${ErrorCode.DTO_VALIDATION_ERROR}`]);
+    });
+
+    it('keeps a department a roster line leaves out, and sets the one a tab-separated line gives', async () => {
+        await replace('1001\tNguyễn Văn A\tSales');
+        await replace('1001 - Nguyễn Văn A');
+        expect((await list()).json.data[0].department).toBe('Sales');
+        await replace('1001\tNguyễn Văn A\tHR');
+        expect((await list()).json.data[0].department).toBe('HR');
     });
 
     it('rejects a bad query or body', async () => {

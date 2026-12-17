@@ -61,7 +61,7 @@ export function RosterEditor() {
           setSent(false);
         }}
         className="min-h-0 flex-1 resize-none font-mono text-sm leading-relaxed"
-        placeholder={"1001 - Nguyễn Văn A\n1002 - Trần Thị B\n…"}
+        placeholder={"1001\tNguyễn Văn A\tSales\n1002 - Trần Thị B\n…"}
       />
       {(fileError || replace.isError) && (
         <div className="max-h-24 shrink-0 overflow-y-auto font-mono text-xs text-destructive">

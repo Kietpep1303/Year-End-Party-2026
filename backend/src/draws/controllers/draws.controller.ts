@@ -16,8 +16,8 @@ import { ApiErrorCase, ApiErrorResponses, DTO_VALIDATION_ERROR_CASE, serviceErro
 import { ErrorCode } from '@libs/common/enums/errorCode.enum';
 
 // Import dtos.
-import { CreateRerollRequestDto, HoldFireRequestDto, LiveStreamRequestDto, UpdateStageRequestDto } from '@src/draws/dto/drawsRequest.dto';
-import { HoldFireResponseDto, LiveStateResponseDto } from '@src/draws/dto/drawsResponse.dto';
+import { CreateRerollRequestDto, GetDrawResultsRequestDto, HoldFireRequestDto, LiveStreamRequestDto, UpdateStageRequestDto } from '@src/draws/dto/drawsRequest.dto';
+import { DrawResultsResponseDto, HoldFireResponseDto, LiveStateResponseDto } from '@src/draws/dto/drawsResponse.dto';
 
 const DRAW_REROLL_IN_PROGRESS_ERROR_CASE: ApiErrorCase = { status: HttpStatus.CONFLICT, errorCode: ErrorCode.DRAW_REROLL_IN_PROGRESS, message: 'A reroll is running. Finish it first.' };
 const DRAW_REROLL_PHASE_INVALID_ERROR_CASE: ApiErrorCase = {
@@ -53,6 +53,15 @@ export class DrawsController {
     @ApiErrorResponses(DTO_VALIDATION_ERROR_CASE)
     streamLiveState(@Query() dto: LiveStreamRequestDto): Observable<MessageEvent> {
         return this.drawLiveStateService.stream(dto);
+    }
+
+    // GET /api/v1/draws/results
+    @Get('results')
+    @ApiOperation({ summary: 'Get every board of a prize in the open round, with its winners so far (the results sheet)' })
+    @ApiResponse({ status: 200, description: 'Results retrieved successfully.', type: DrawResultsResponseDto })
+    @ApiErrorResponses(DTO_VALIDATION_ERROR_CASE, ...serviceErrorCases(ErrorCode.GET_DRAW_RESULTS_SERVICE))
+    async getDrawResults(@Query() dto: GetDrawResultsRequestDto): Promise<DrawResultsResponseDto> {
+        return await this.drawsService.getDrawResults(dto);
     }
 
     // POST /api/v1/draws/boards

@@ -18,6 +18,7 @@ const INSERT_CHUNK_SIZE = 1000;
 const SORT_COLUMNS: Record<NonNullable<GetListOfParticipantsRequestDto['sortBy']>, string> = {
     code: 'participant.code',
     name: 'participant.name',
+    department: 'participant.department',
     isActive: 'participant.isActive',
     createdAt: 'participant.createdAt',
     updatedAt: 'participant.updatedAt',
@@ -41,7 +42,12 @@ export class ParticipantsRepository {
         }
     }
 
-    async updateParticipant(id: string, patch: Pick<Partial<ParticipantsEntity>, 'name' | 'isActive'>, manager: EntityManager): Promise<void> {
+    async createParticipant(data: Pick<ParticipantsEntity, 'code' | 'name' | 'department'>, manager: EntityManager): Promise<string> {
+        const result = await manager.insert(ParticipantsEntity, data);
+        return result.identifiers[0].id as string;
+    }
+
+    async updateParticipant(id: string, patch: Pick<Partial<ParticipantsEntity>, 'name' | 'department' | 'isActive'>, manager: EntityManager): Promise<void> {
         await manager.update(ParticipantsEntity, { id }, patch);
     }
 
@@ -49,7 +55,22 @@ export class ParticipantsRepository {
         if (ids.length) await manager.update(ParticipantsEntity, { id: In(ids) }, { isActive: false });
     }
 
+    // --- Lock methods ---
+    // Lock a bare participant row. Returns false when there is none with this id.
+    async lockParticipantById(id: string, manager: EntityManager): Promise<boolean> {
+        const row = await manager.createQueryBuilder(ParticipantsEntity, 'participant').select('participant.id').where('participant.id = :id', { id }).setLock('pessimistic_write').getOne();
+        return !!row;
+    }
+
     // --- Read methods ---
+    async getParticipantById(id: string, manager?: EntityManager): Promise<ParticipantsEntity | null> {
+        return await this.getRepository(manager).findOne({ where: { id } });
+    }
+
+    async getParticipantByCode(code: string, manager?: EntityManager): Promise<ParticipantsEntity | null> {
+        return await this.getRepository(manager).findOne({ where: { code } });
+    }
+
     async getAllParticipants(manager?: EntityManager): Promise<ParticipantsEntity[]> {
         return await this.getRepository(manager).find({ order: { code: 'ASC' } });
     }
@@ -69,7 +90,7 @@ export class ParticipantsRepository {
 
         const qb = this.participantsRepository.createQueryBuilder('participant');
         if (isActive !== 'all') qb.where('participant.isActive = :isActive', { isActive: isActive === 'true' });
-        if (search) qb.andWhere('(participant.code ILIKE :search OR participant.name ILIKE :search)', { search: containsPattern(search) });
+        if (search) qb.andWhere('(participant.code ILIKE :search OR participant.name ILIKE :search OR participant.department ILIKE :search)', { search: containsPattern(search) });
 
         qb.orderBy(SORT_COLUMNS[sortBy], sortOrder === 'desc' ? 'DESC' : 'ASC', 'NULLS LAST').addOrderBy('participant.id', 'ASC');
         qb.skip((page - 1) * limit).take(limit);

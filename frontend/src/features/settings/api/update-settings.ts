@@ -4,7 +4,7 @@ import { z } from "zod";
 import { apiFetch } from "@/lib/api-client";
 import { translate } from "@/lib/i18n/translate";
 import type { MutationConfig } from "@/lib/react-query";
-import { NAME_STYLES, type DrawSettings } from "@/types/api";
+import { BACKGROUND_COLORS, NAME_STYLES, type DrawSettings } from "@/types/api";
 
 import { settingsKeys } from "./settings-keys";
 
@@ -34,6 +34,7 @@ export const updateSettingsInputSchema = z
     firePerSecond: whole(SETTINGS_LIMITS.firePerSecond),
     nameDelaySeconds: whole(SETTINGS_LIMITS.nameDelaySeconds),
     nameStyle: z.enum(NAME_STYLES),
+    backgroundColor: z.enum(BACKGROUND_COLORS),
     darknessPercent: whole(SETTINGS_LIMITS.darknessPercent),
     sound: z.boolean(),
     fireworks: z.boolean(),

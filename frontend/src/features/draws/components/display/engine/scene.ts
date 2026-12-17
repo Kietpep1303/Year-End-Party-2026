@@ -11,6 +11,7 @@ import { clamp, easeInOut, lerp, rnd, seg } from "./math";
 import { ParticleSystem } from "./particles";
 import { BACKGROUND_FRAGMENT, VERTEX_FULLSCREEN } from "./shaders";
 import type { BoardIntroWords } from "./show/board-intro";
+import type { ShowcasePrize } from "./show/layout";
 import { type ShowCue, ShowStage } from "./show/show-stage";
 import { DrawSound } from "./sound";
 import { Timeline } from "./timeline";
@@ -18,6 +19,11 @@ import { Timeline } from "./timeline";
 const WIPE_MS = 1500;
 const SWEEP_PERIOD_S = 6.5;
 const NAME_STYLES: NameStyle[] = ["rise", "type", "flip", "stamp"];
+// How fast the colours turn to a new theme (1/s).
+const THEME_RATE = 3;
+
+// The background's colours: red, or steel grey (Scene 05, the fourth prize). The draw itself is always red.
+export type StageTheme = "red" | "steel";
 
 export type SceneOptions = {
   sound: boolean;
@@ -66,6 +72,9 @@ export class DrawScene {
   private readonly sound = new DrawSound();
   private readonly cardContext: CardContext;
   private readonly show: ShowStage;
+  // How far the background is turned steel grey (0 red, 1 steel).
+  private readonly steel: THREE.IUniform<number> = { value: 0 };
+  private steelTarget = 0;
 
   private options: SceneOptions = { sound: true, fireworks: true, darknessPercent: 22, nameDelaySeconds: 1, nameStyle: "stamp" };
   private cards: (Card | null)[] = [];
@@ -100,7 +109,7 @@ export class DrawScene {
     this.camera.position.set(0, 0, this.cameraZ);
 
     this.backgroundMaterial = new THREE.ShaderMaterial({
-      uniforms: { uTime: { value: this.backgroundTime }, uDark: { value: 0.22 }, uFlash: { value: 0 } },
+      uniforms: { uTime: { value: this.backgroundTime }, uDark: { value: 0.22 }, uFlash: { value: 0 }, uSteel: this.steel },
       vertexShader: VERTEX_FULLSCREEN,
       fragmentShader: BACKGROUND_FRAGMENT,
       depthTest: false,
@@ -166,15 +175,22 @@ export class DrawScene {
   // ---------- the show ----------
 
   // A scene of the show from its start, `elapsedSeconds` of it already gone. Null: the board's scene (the show clears away).
-  playShow(cue: ShowCue | null, elapsedSeconds = 0) {
+  // `prize`: the prize the Prize cue shows.
+  playShow(cue: ShowCue | null, elapsedSeconds = 0, prize?: ShowcasePrize) {
     if (cue) this.dropIntro();
-    this.show.play(cue ?? "background", cue ? elapsedSeconds : 0);
+    this.show.play(cue ?? "background", cue ? elapsedSeconds : 0, prize);
   }
 
-  // The page before a board (New Board In): "BẢNG NN · NN NGƯỜI TRÚNG" on the red, `elapsedSeconds` of it already gone. It stays
+  // The colours turn to `theme` over a moment (at once: a display that just opened).
+  setTheme(theme: StageTheme, instant = false) {
+    this.steelTarget = theme === "steel" ? 1 : 0;
+    if (instant || this.reducedMotion) this.steel.value = this.steelTarget;
+  }
+
+  // The page before a board (New Board In): the prize and "LƯỢT N" on the red, `elapsedSeconds` of it already gone. It stays
   // until leaveBoardIntro. Call it before showBoard brings the new board in hidden.
-  introduceBoard(boardNumber: number, winners: number, elapsedSeconds = 0) {
-    this.show.playIntro(boardNumber, winners, elapsedSeconds);
+  introduceBoard(boardNumber: number, elapsedSeconds = 0) {
+    this.show.playIntro(boardNumber, elapsedSeconds);
     this.introducing = true;
   }
 
@@ -198,8 +214,8 @@ export class DrawScene {
     this.show.setPaused(paused);
   }
 
-  setShowPrizeText(title: string, name: string) {
-    this.show.setPrizeText(title, name);
+  setShowPrizeText(prize: ShowcasePrize, title: string, name: string) {
+    this.show.setPrizeText(prize, title, name);
   }
 
   private styleFor(slot: number): NameStyle {
@@ -442,6 +458,7 @@ export class DrawScene {
     this.particles.step(dt);
     this.show.step(dt);
     if (!this.reducedMotion) this.backgroundTime += dt;
+    this.steel.value += (this.steelTarget - this.steel.value) * Math.min(1, dt * THEME_RATE);
     this.backgroundMaterial.uniforms.uTime.value = this.backgroundTime;
     this.backgroundMaterial.uniforms.uDark.value = clamp(this.options.darknessPercent, 0, 60) / 100;
     this.backgroundMaterial.uniforms.uFlash.value = this.show.backgroundFlash;
@@ -482,7 +499,7 @@ export class DrawScene {
     });
   }
 
-  // The last winner of the board is in: after its name, confetti and big shells across the screen.
+  // The last winner of the board is in: after its name, confetti and big shells shot up from the bottom of the screen.
   private stepCelebration(now: number) {
     if (this.pendingCelebration && this.cards.every((card) => !card || card.allDone)) {
       this.pendingCelebration = false;
@@ -496,7 +513,7 @@ export class DrawScene {
       this.timeline.later(450, () => this.particles.confetti(200));
       this.timeline.later(950, () => this.particles.confetti(160));
     }
-    this.particles.celebrate(() => this.sound.play("boom"));
+    this.particles.celebrate({ rise: !this.reducedMotion, onLaunch: () => this.sound.play("whoosh"), onBoom: () => this.sound.play("boom") });
   }
 
   // The header's `.ld-shine` elements read the same light pass through a CSS variable.

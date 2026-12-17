@@ -4,7 +4,7 @@ Hai app, chạy cùng nhau:
 
 - `backend/`: NestJS + TypeORM + PostgreSQL. Quyết định mọi lần bốc (ai trúng, thứ tự lật), lưu lại, và đẩy live state qua SSE (`GET /api/v1/draws/events`).
 - `frontend/`: Next.js (App Router) SPA. Hai màn hình:
-  - `/control`: control panel trên laptop người điều khiển (Scene: show trước khi bốc thăm, Bốc thăm, Kết quả, Người tham gia, Cài đặt).
+  - `/control`: YEP Control, control panel trên laptop người điều khiển. Home (Section → Scene → Action, khung Đang chiếu), Người tham gia, Cài đặt chung; khu bốc thăm `/control/draw` (Điều khiển, Người tham gia, Kết quả theo bảng, Cài đặt bốc thăm).
   - `/display`: màn chiếu toàn màn hình, mở trên máy chiếu rồi bấm F11: các scene của show (nền, logo, hộp quà, giải đầu tiên) rồi bảng bốc thăm. Mọi thứ vẽ và chuyển động trên màn chiếu dùng **three.js** (sân khấu 1920×1080).
 
 Hai màn hình không nói chuyện trực tiếp với nhau. Control gửi lệnh tới backend, rồi backend đẩy live state mới tới mọi màn hình đang mở.

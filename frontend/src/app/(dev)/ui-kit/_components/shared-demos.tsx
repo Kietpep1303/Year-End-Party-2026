@@ -14,7 +14,6 @@ import { FilterSelect } from "@/components/forms/filter-select";
 import { LanguageSwitcher } from "@/components/forms/language-switcher";
 import { SearchBar } from "@/components/forms/search-bar";
 import { SegmentedControl } from "@/components/forms/segmented-control";
-import { ControlSection } from "@/components/layouts/control-section";
 import { ControlShell } from "@/components/layouts/control-shell";
 import { ConsoleCell, ConsoleGrid, ConsoleNote } from "@/components/console/console-panel";
 import { Button } from "@/components/ui/button";
@@ -334,13 +333,13 @@ export function ControlShellDemo() {
   return (
     <div className="overflow-hidden border">
       <ControlShell
-        appName="Lucky Draw"
-        tag="Control"
+        appName="YEP Control"
         navLabel="Main navigation"
         className="h-128"
         items={[
-          { href: "/ui-kit/show", label: "Scenes", match: ["/ui-kit"] },
+          { href: "/ui-kit", label: "Home" },
           { href: "/ui-kit/participants", label: "Participants" },
+          { href: "/ui-kit/settings", label: "Settings" },
         ]}
         actions={<Button variant="outline" size="lg">Open Display</Button>}
       >
@@ -355,28 +354,27 @@ export function ControlShellDemo() {
   );
 }
 
-export function ControlSectionDemo() {
+export function ControlShellBackDemo() {
   return (
-    <div className="flex h-96 flex-col overflow-hidden border p-4">
-      <ControlSection
-        backHref="/ui-kit"
-        backLabel="Back to Scenes"
-        eyebrow="Scene 04"
-        title="Consolation prize"
-        navLabel="Draw pages"
+    <div className="overflow-hidden border">
+      <ControlShell
+        appName="YEP Control"
+        navLabel="Lucky Draw pages"
+        className="h-96"
+        back={{ href: "/ui-kit/home", label: "Back to Home", eyebrow: "Lucky Draw · Scene 04", title: "Consolation prize" }}
         items={[
-          { href: "/ui-kit", label: "Control" },
+          { href: "/ui-kit", label: "Controller" },
+          { href: "/ui-kit/participants", label: "Participants" },
           { href: "/ui-kit/results", label: "Results" },
           { href: "/ui-kit/settings", label: "Settings" },
         ]}
+        actions={<Button variant="outline" size="lg">Open Display</Button>}
       >
         <ConsoleGrid className="flex-1 grid-cols-2">
-          <ConsoleCell label="Sub-page" number="01" title="A cell">
-            <ConsoleNote>The sub-page fills the rest under the bar and never scrolls.</ConsoleNote>
-          </ConsoleCell>
-          <ConsoleCell label="Sub-page" number="02" title="Another cell" />
+          <ConsoleCell label="Page" number="01" title="A page of the part" />
+          <ConsoleCell label="Page" number="02" title="Another cell" />
         </ConsoleGrid>
-      </ControlSection>
+      </ControlShell>
     </div>
   );
 }

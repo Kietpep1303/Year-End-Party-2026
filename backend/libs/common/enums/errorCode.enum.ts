@@ -5,10 +5,14 @@ export enum ErrorCode {
 
     // --- Domain: Participants (1001-1049) ---
     PARTICIPANT_ROSTER_INVALID = 1001,
+    PARTICIPANT_NOT_FOUND = 1002,
+    PARTICIPANT_CODE_EXISTS = 1003,
 
     // --- Service: Participants (1050-1099) ---
     GET_LIST_OF_PARTICIPANTS_SERVICE = 1050,
     REPLACE_PARTICIPANTS_SERVICE = 1051,
+    CREATE_PARTICIPANT_SERVICE = 1052,
+    EDIT_PARTICIPANT_SERVICE = 1053,
 
     // =========================================================================
     // PRIZES MODULE (1101-1199)
@@ -57,6 +61,7 @@ export enum ErrorCode {
     FINISH_REROLL_SERVICE = 1356,
     REVEAL_NEXT_CELL_SERVICE = 1357,
     HOLD_FIRE_SERVICE = 1358,
+    GET_DRAW_RESULTS_SERVICE = 1359,
 
     // =========================================================================
     // DTO VALIDATION

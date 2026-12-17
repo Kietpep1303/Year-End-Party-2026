@@ -1,6 +1,6 @@
 // Words used across the whole app.
 export const common = {
-  appName: "Lucky Draw",
+  appName: "YEP Control",
   cancel: "Cancel",
   close: "Close",
   save: "Save",

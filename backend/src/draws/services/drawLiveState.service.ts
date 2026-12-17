@@ -106,7 +106,7 @@ export class DrawLiveStateService implements OnApplicationBootstrap, OnModuleDes
         return await this.dataSource.transaction('REPEATABLE READ', async (transactionManager) => {
             const stage = await this.drawStageRepository.getStage(transactionManager);
             const round = await this.drawRoundsRepository.getOpenRound(transactionManager);
-            const board = round ? await this.drawBoardsRepository.getLatestBoardOfRound(round.id, transactionManager) : null;
+            const board = round ? await this.drawBoardsRepository.getLatestBoardOfPrize(round.id, stage.prizeTier, transactionManager) : null;
             const cells = board ? await this.drawCellsRepository.getCellsOfBoard(board.id, transactionManager) : [];
             const rerolls = board ? await this.drawRerollsRepository.getRerollsOfBoard(board.id, transactionManager) : [];
             const winnerCount = round ? (await this.drawCellsRepository.getRevealedWinnersOfRound(round.id, transactionManager)).length : 0;

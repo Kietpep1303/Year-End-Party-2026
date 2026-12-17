@@ -36,10 +36,10 @@ export class DrawBoardResponseDto {
     @ApiProperty({ example: '3f1c2b4e-6a7d-4c3e-9b1a-2d5e8f0a1b2c' })
     id: string;
 
-    @ApiProperty({ example: 1, description: '1, 2, 3, ... within the round.' })
+    @ApiProperty({ example: 1, description: '1, 2, 3, ... among the boards of its prize in the round.' })
     number: number;
 
-    @ApiProperty({ example: 0, description: 'Winners of the round before this board: card k shows the index base + k + 1.' })
+    @ApiProperty({ example: 0, description: 'Winners of its prize in the round before this board: card k shows the index base + k + 1.' })
     base: number;
 
     @ApiProperty({ enum: DrawBoardPhase, enumName: 'DrawBoardPhase', example: DrawBoardPhase.Running })
@@ -147,6 +147,18 @@ export class LiveStateResponseDto {
 
     @ApiProperty({ example: 1, description: 'Display screens listening to the event stream.' })
     displaysConnected: number;
+}
+
+// Every board of one prize in the open round, oldest first: the results sheet, one column per board.
+export class DrawResultsResponseDto {
+    @ApiProperty({ enum: PrizeTier, enumName: 'PrizeTier', example: PrizeTier.Consolation })
+    prizeTier: PrizeTier;
+
+    @ApiProperty({ type: Number, example: 1, nullable: true, description: 'The open round; null before the first board is made.' })
+    roundNumber: number | null;
+
+    @ApiProperty({ type: [DrawBoardResponseDto], description: 'Winners of cards not fired yet, and of rerolls still rolling, are hidden.' })
+    boards: DrawBoardResponseDto[];
 }
 
 export class HoldFireResponseDto {

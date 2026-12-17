@@ -1,4 +1,5 @@
 // Import enums.
+import { BackgroundColor } from '../enums/settings/backgroundColor.enum';
 import { NameStyle } from '../enums/settings/nameStyle.enum';
 
 // [min, max] of every number setting. The DTO, the migration's check constraints and the frontend's steppers use the same values.
@@ -19,6 +20,7 @@ export const DEFAULT_DRAW_SETTINGS = {
     firePerSecond: 5,
     nameDelaySeconds: 1,
     nameStyle: NameStyle.Stamp,
+    backgroundColor: BackgroundColor.Red,
     darknessPercent: 22,
     sound: true,
     fireworks: true,

@@ -17,11 +17,11 @@ export type DrawCell = {
   rerollCount: number;
 };
 
-// DrawBoardResponseDto
+// DrawBoardResponseDto: the newest board of the prize on the stage (each prize has its own boards, numbered from 1).
 export type DrawBoard = {
   id: string;
   number: number;
-  // Winners drawn on the earlier boards of the round: the card index is base + position + 1.
+  // Winners of the prize drawn on its earlier boards of the round: the card index is base + position + 1.
   base: number;
   phase: DrawBoardPhase;
   revealedCount: number;
@@ -36,7 +36,7 @@ export type DrawShowCue = "Background" | "Logo" | "GiftBox" | "GiftOpen" | "Priz
 export type DrawStage = {
   headerVisible: boolean;
   boardVisible: boolean;
-  // The page before the board ("BẢNG 02 · 50 NGƯỜI TRÚNG") is on the display instead of it (New Board In, until New Board Out).
+  // The page before the board ("GIẢI KHUYẾN KHÍCH · LƯỢT 2") is on the display instead of it (New Board In, until New Board Out).
   boardIntro: boolean;
   prizeTier: PrizeTier;
   rerollPhase: DrawRerollPhase | null;
@@ -79,6 +79,13 @@ export type LiveState = {
   participantCount: number;
   holding: boolean;
   displaysConnected: number;
+};
+
+// DrawResultsResponseDto: every board of one prize in the open round, oldest first.
+export type DrawResults = {
+  prizeTier: PrizeTier;
+  roundNumber: number | null;
+  boards: DrawBoard[];
 };
 
 // UpdateStageRequestDto

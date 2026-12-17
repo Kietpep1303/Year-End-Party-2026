@@ -15,6 +15,13 @@ describe('rosterParser.util', () => {
             ]);
         });
 
+        it('reads the department from a third tab-separated column', () => {
+            expect(parseRosterText('1001\tNguyễn Văn A\tSales  Team\n1002\t\tHR').entries).toEqual([
+                { code: '1001', name: 'Nguyễn Văn A', department: 'Sales Team' },
+                { code: '1002', name: '', department: 'HR' },
+            ]);
+        });
+
         it('numbers a name without a code by its place in the list', () => {
             expect(parseRosterText('Nguyễn Văn A\nTrần Thị B').entries).toEqual([
                 { code: '001', name: 'Nguyễn Văn A' },

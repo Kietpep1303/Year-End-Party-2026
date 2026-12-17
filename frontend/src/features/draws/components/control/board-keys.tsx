@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { RotateCcwIcon } from "lucide-react";
+import { Grid2x2CheckIcon, Grid2x2PlusIcon, RotateCcwIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConsoleKey } from "@/components/console/console-key";
-import { ConsoleGrid } from "@/components/console/console-panel";
+import { ConsoleKeyGroup } from "@/components/console/console-key-group";
 import { useCreateBoard } from "@/features/draws/api/create-board";
 import { useResetDraws } from "@/features/draws/api/reset-draws";
 import { useUpdateStage } from "@/features/draws/api/update-stage";
@@ -24,9 +24,9 @@ type NewBoardKeysProps = {
   disabled: boolean;
 };
 
-// New Board, in two steps on two keys stacked in one cell, so the operator picks the moment of each: In makes the next board
-// and puts its page up on the display ("BẢNG 02 · 50 NGƯỜI TRÚNG"), Out takes the page down and the board comes in to draw on.
-export function NewBoardKeys({ boardNumber, boardIntro, disabled }: NewBoardKeysProps) {
+// New Board, in two steps on two keys stacked in one card, so the operator picks the moment of each: In makes the next board and
+// puts its page up on the display ("GIẢI KHUYẾN KHÍCH · LƯỢT 2"), Out takes the page down and the board comes in to draw on.
+export function NewBoardKeys({ boardNumber, boardIntro, disabled, number, className }: NewBoardKeysProps & { number: string; className?: string }) {
   const t = useT();
   const updateStage = useUpdateStage({ onError: showError });
   const createBoard = useCreateBoard({ onError: showError });
@@ -35,31 +35,33 @@ export function NewBoardKeys({ boardNumber, boardIntro, disabled }: NewBoardKeys
   const next = twoDigits((boardNumber ?? 0) + 1);
 
   return (
-    <ConsoleGrid className="min-w-0 grid-rows-2">
-      <ConsoleKey
-        label={t("draws.pad.newBoardOutLabel")}
-        number="06"
-        title={t("draws.pad.newBoardOut")}
-        sub={boardNumber == null ? t("draws.pad.noBoard") : up ? t("draws.pad.newBoardOutSub", { number: current }) : t("draws.pad.newBoardOutDone", { number: current })}
-        className="pt-10 pb-4"
-        disabled={disabled || !up || updateStage.isPending}
-        onClick={() => updateStage.mutate({ boardIntro: false })}
-      />
-      <ConsoleKey
-        label={t("draws.pad.newBoardInLabel")}
-        number="06"
-        title={t("draws.pad.newBoardIn")}
-        sub={t("draws.pad.newBoardInSub", { number: next })}
-        className="pt-10 pb-4"
-        disabled={disabled || createBoard.isPending}
-        onClick={() => createBoard.mutate()}
-      />
-    </ConsoleGrid>
+    <ConsoleKeyGroup
+      label={t("draws.pad.newBoardLabel")}
+      number={number}
+      className={className}
+      keys={[
+        {
+          title: t("draws.pad.in"),
+          sub: t("draws.pad.newBoardInSub", { number: next }),
+          icon: <Grid2x2PlusIcon />,
+          pressed: up,
+          disabled: disabled || createBoard.isPending,
+          onClick: () => createBoard.mutate(),
+        },
+        {
+          title: t("draws.pad.out"),
+          sub: boardNumber == null ? t("draws.pad.noBoard") : up ? t("draws.pad.newBoardOutSub", { number: current }) : t("draws.pad.newBoardOutDone", { number: current }),
+          icon: <Grid2x2CheckIcon />,
+          disabled: disabled || !up || updateStage.isPending,
+          onClick: () => updateStage.mutate({ boardIntro: false }),
+        },
+      ]}
+    />
   );
 }
 
 // Clear Results: a new round from board 01. The first press arms it (red) for a few seconds, the second clears.
-export function ClearResultsKey({ disabled }: { disabled: boolean }) {
+export function ClearResultsKey({ disabled, number, className }: { disabled: boolean; number: string; className?: string }) {
   const t = useT();
   const [armed, setArmed] = useState(false);
   const resetDraws = useResetDraws({ onError: showError, onSuccess: () => toast.success(t("draws.pad.cleared")) });
@@ -74,7 +76,8 @@ export function ClearResultsKey({ disabled }: { disabled: boolean }) {
     <ConsoleKey
       tone={armed ? "armed" : "default"}
       label={t("draws.pad.results")}
-      number="07"
+      number={number}
+      className={className}
       art={<RotateCcwIcon strokeWidth={1.5} />}
       title={armed ? t("draws.pad.pressAgain") : t("draws.pad.clearResults")}
       sub={armed ? t("draws.pad.clearArmedSub") : t("draws.pad.clearSub")}

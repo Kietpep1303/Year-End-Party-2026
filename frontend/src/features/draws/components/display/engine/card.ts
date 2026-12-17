@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 import { drawOverlay, drawStampCanvas, type NameStyle } from "./card-overlay";
 import { ATLAS_CELL_HEIGHT, ATLAS_CELL_WIDTH, ATLAS_CELLS, GLYPH_CAP_HEIGHT, reelOf } from "./glyph-atlas";
-import { cardGeometry, nailRadius, nailSpot, type CardGeometry, type Placement } from "./layout";
+import { cardGeometry, codeCenterY, nailRadius, nailSpot, nameCenterY, type CardGeometry, type Placement } from "./layout";
 import { clamp, easeBack, easeIn, easeInOut, easeOut, lerp, rnd, seg } from "./math";
 import type { ParticleSystem } from "./particles";
 import { CARD_FRAGMENT, VERTEX_PLAIN } from "./shaders";
@@ -298,7 +298,7 @@ export class Card {
     if (this.allDone && this.name && this.nameT0 == null) this.nameT0 = this.quiet ? -1e9 : now + this.ctx.nameDelaySeconds() * 1000;
     this.stepName(now);
     if (this.trip) this.stepTrip(now);
-    this.uniforms.uCy.value = lerp(this.h / 2, this.h * 0.71, this.rc);
+    this.uniforms.uCy.value = lerp(this.h / 2, codeCenterY(this.h), this.rc);
     this.uniforms.uCk.value = lerp(1, this.geometry.digits.kF, this.rc);
     this.redrawOverlay();
     this.stepNail(now, env.dim);
@@ -381,7 +381,7 @@ export class Card {
           this.stamped = true;
           if (!this.quiet && t < 2) {
             this.pop = this.hit = now;
-            const at = this.worldAt(0, this.h * 0.1, 20);
+            const at = this.worldAt(0, this.h / 2 - nameCenterY(this.h), 20);
             this.ctx.particles.sparks(at.x, at.y, at.z, 18, (nailRadius(this.w, this.h) * this.sc) / 7);
             this.ctx.sound.play("stamp");
           }

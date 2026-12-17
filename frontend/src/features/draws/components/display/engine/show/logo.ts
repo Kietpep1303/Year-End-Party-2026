@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 import { clamp, easeBack, easeOut, lerp } from "../math";
 import { GpuBag, loadImage } from "./gpu";
-import { LOGO_URL, LOGO_WIDTH } from "./layout";
+import { CULTURE_RING_TURN, CULTURE_RING_URLS, CULTURE_WHEEL_SIZE, LOGO_IN_WHEEL_Y, LOGO_URL, LOGO_WIDTH } from "./layout";
 
 type LogoMaterial = THREE.MeshBasicMaterial | THREE.MeshStandardMaterial;
 type LogoUser = { mesh: THREE.Mesh; material: LogoMaterial; shadow: boolean; width: number };
@@ -74,17 +74,61 @@ export class LogoArt {
   }
 }
 
-// Scene 01: the white logo in the middle of the red. It springs in, breathes, and swells away as the next scene cuts in.
+type Ring = keyof typeof CULTURE_RING_URLS;
+
+// The two rings of the culture wheel around the logo, white on the red. Each stays hidden until its picture has loaded.
+class CultureRings {
+  readonly group = new THREE.Group();
+  private readonly gpu = new GpuBag();
+  private readonly cancels: (() => void)[] = [];
+  private readonly rings: Record<Ring, THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>>;
+
+  constructor() {
+    const ring = (name: Ring) => {
+      const mesh = this.gpu.plane({ visible: false });
+      mesh.scale.set(CULTURE_WHEEL_SIZE, CULTURE_WHEEL_SIZE, 1);
+      this.cancels.push(
+        loadImage(CULTURE_RING_URLS[name], (image) => {
+          mesh.material.map = this.gpu.paint(image.naturalWidth, image.naturalHeight, (g) => g.drawImage(image, 0, 0));
+          mesh.material.visible = true;
+          mesh.material.needsUpdate = true;
+        }),
+      );
+      return mesh;
+    };
+    this.rings = { inner: ring("inner"), outer: ring("outer") };
+    this.group.position.z = -4;
+    this.group.add(this.rings.inner, this.rings.outer);
+  }
+
+  // `age`: seconds since the scene came in. The rings turn opposite ways, slowly, from where the artwork has them.
+  update(age: number, opacity: number) {
+    this.rings.inner.rotation.z = (age / CULTURE_RING_TURN.inner) * Math.PI * 2;
+    this.rings.outer.rotation.z = -(age / CULTURE_RING_TURN.outer) * Math.PI * 2;
+    this.rings.inner.material.opacity = opacity;
+    this.rings.outer.material.opacity = opacity;
+  }
+
+  dispose() {
+    this.cancels.forEach((cancel) => cancel());
+    this.gpu.dispose();
+  }
+}
+
+// Scene 01: the white logo in the middle of the red, inside the culture wheel whose two rings turn slowly. It springs in,
+// breathes, and swells away as the next scene cuts in.
 export class LogoScene {
   readonly group = new THREE.Group();
   private readonly logo: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private readonly shadow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  private readonly rings = new CultureRings();
 
   constructor(art: LogoArt) {
     this.shadow = art.mesh(LOGO_WIDTH, { shadow: true }) as typeof this.shadow;
     this.logo = art.mesh(LOGO_WIDTH) as typeof this.logo;
-    this.shadow.position.set(10, -16, -2);
-    this.group.add(this.shadow, this.logo);
+    this.logo.position.y = LOGO_IN_WHEEL_Y;
+    this.shadow.position.set(6, LOGO_IN_WHEEL_Y - 9, -2);
+    this.group.add(this.rings.group, this.shadow, this.logo);
   }
 
   // `age`: seconds since the logo came in; `outAge`: seconds since it was cut away (null while it is on).
@@ -101,5 +145,11 @@ export class LogoScene {
     this.group.visible = opacity > 0;
     this.logo.material.opacity = opacity;
     this.shadow.material.opacity = opacity * 0.55;
+    // The rings come in just after the logo.
+    this.rings.update(age, outAge == null ? clamp((age - 0.25) / 0.7, 0, 1) : opacity);
+  }
+
+  dispose() {
+    this.rings.dispose();
   }
 }

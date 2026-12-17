@@ -10,6 +10,9 @@ export class ParticipantResponseDto {
     @ApiProperty({ example: 'Nguyễn Văn A' })
     name: string;
 
+    @ApiProperty({ example: 'Sales', description: 'Empty when not known.' })
+    department: string;
+
     @ApiProperty({ example: true, description: 'False when the last roster sent left this participant out.' })
     isActive: boolean;
 

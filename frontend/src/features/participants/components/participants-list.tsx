@@ -1,23 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { CircleAlert } from "lucide-react";
+import { CircleAlert, FileUpIcon, PlusIcon } from "lucide-react";
 
 import { ConsoleCell } from "@/components/console/console-panel";
 import { DataTableEmptyRow, DataTableHeadRow, DataTableStickyHeader, TableCard } from "@/components/data-display/data-table";
 import { ResultCount } from "@/components/data-display/result-count";
-import { SortableHead } from "@/components/data-display/sortable-head";
+import { ResizableHead, SortableHead } from "@/components/data-display/sortable-head";
 import { TablePagination } from "@/components/data-display/table-pagination";
 import { FilterBar } from "@/components/forms/filter-bar";
 import { FilterSelect } from "@/components/forms/filter-select";
 import { SearchBar } from "@/components/forms/search-bar";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
-import { paths } from "@/config/paths";
 import { useColumnWidths } from "@/hooks/use-column-widths";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { getErrorMessage } from "@/lib/api-error";
@@ -25,19 +22,24 @@ import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 
+import { participantDepartmentSchema, participantNameSchema, PARTICIPANT_LIMITS } from "@/features/participants/api/create-participant";
 import { useParticipants } from "@/features/participants/api/get-participants";
 import type { ParticipantListParams } from "@/features/participants/types";
 
+import { RosterImportDialog } from "./roster-import-dialog";
+import { EditableCell, NewParticipantRow, StatusCells } from "./sheet-cells";
+
 const PAGE_SIZE_OPTIONS = [25, 50, 100, 500] as const;
-// Starting widths in px: Code, Name, Added, Updated, Status. The table scales them to fill the card.
-const INITIAL_COLUMN_WIDTHS = [140, 360, 140, 140, 120];
+// Starting widths in px: #, Employee ID, Name, Dept, Created At, Status, and the key column. The table scales them to fill the card.
+const INITIAL_COLUMN_WIDTHS = [56, 150, 300, 200, 130, 130, 56];
 
 type SortColumn = NonNullable<ParticipantListParams["sortBy"]>;
 type StatusFilter = NonNullable<ParticipantListParams["isActive"]>;
 
-// Every participant, in a cell that fills the page (the table scrolls inside it), with a search box and a Status filter, sorted
-// on any column by the backend. One left out of the last list is inactive (greyed): kept for the results, never drawn. The list
-// is replaced on the Settings page.
+// Every participant as a sheet, in a cell that fills the page (the table scrolls inside it), with a search box and a Status filter,
+// sorted on any column by the backend. As in Excel, a name or a department is changed in its cell, and Add Participant opens a row
+// at the top to type new people into. An inactive participant (set so here, or left out of an imported list) is greyed: kept for
+// the results, never drawn. Import List replaces the whole list from Excel or a CSV.
 export function ParticipantsList() {
   const t = useT();
   const statusOptions = [
@@ -51,6 +53,8 @@ export function ParticipantsList() {
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(50);
+  const [adding, setAdding] = useState(false);
+  const [importing, setImporting] = useState(false);
   const debouncedSearch = useDebouncedValue(search.trim());
   const { widths, startResize, containerRef } = useColumnWidths(INITIAL_COLUMN_WIDTHS);
   const columnCount = widths.length;
@@ -92,9 +96,16 @@ export function ParticipantsList() {
           }}
           options={statusOptions}
         />
-        <Button variant="outline" size="lg" className="ml-auto" nativeButton={false} render={<Link href={paths.control.settings.getHref()} />}>
-          {t("participants.editList")}
-        </Button>
+        <div className="ml-auto flex gap-1.5">
+          <Button variant="outline" size="lg" onClick={() => setImporting(true)}>
+            <FileUpIcon data-icon="inline-start" />
+            {t("participants.importList")}
+          </Button>
+          <Button size="lg" aria-pressed={adding} onClick={() => setAdding(true)}>
+            <PlusIcon data-icon="inline-start" />
+            {t("participants.addParticipant")}
+          </Button>
+        </div>
       </FilterBar>
 
       {participants.isError ? (
@@ -108,7 +119,7 @@ export function ParticipantsList() {
           <Table
             containerClassName="min-h-0 flex-1 overflow-auto"
             containerRef={containerRef}
-            className="w-auto table-fixed [&_td]:overflow-hidden [&_td]:text-ellipsis"
+            className="w-auto table-fixed [&_td]:overflow-hidden [&_td]:border-r [&_td]:text-ellipsis [&_td:last-child]:border-r-0"
             style={{ width: widths.reduce((sum, w) => sum + w, 0) }}
           >
             <colgroup>
@@ -118,14 +129,18 @@ export function ParticipantsList() {
             </colgroup>
             <DataTableStickyHeader>
               <DataTableHeadRow>
-                <SortableHead column="code" label={t("participants.columns.code")} {...sortProps} onResizeStart={startResize(0)} />
-                <SortableHead column="name" label={t("participants.columns.name")} {...sortProps} onResizeStart={startResize(1)} />
-                <SortableHead column="createdAt" label={t("participants.columns.added")} {...sortProps} onResizeStart={startResize(2)} />
-                <SortableHead column="updatedAt" label={t("participants.columns.updated")} {...sortProps} onResizeStart={startResize(3)} />
-                <SortableHead column="isActive" label={t("participants.columns.status")} {...sortProps} onResizeStart={startResize(4)} />
+                {/* The row's place on the page, as Excel's row numbers: not data, nothing to sort. */}
+                <ResizableHead label={t("participants.columns.row")} className="text-center" />
+                <SortableHead column="code" label={t("participants.columns.code")} {...sortProps} onResizeStart={startResize(1)} />
+                <SortableHead column="name" label={t("participants.columns.name")} {...sortProps} onResizeStart={startResize(2)} />
+                <SortableHead column="department" label={t("participants.columns.department")} {...sortProps} onResizeStart={startResize(3)} />
+                <SortableHead column="createdAt" label={t("participants.columns.added")} {...sortProps} onResizeStart={startResize(4)} />
+                <SortableHead column="isActive" label={t("participants.columns.status")} {...sortProps} onResizeStart={startResize(5)} />
+                <ResizableHead label="" />
               </DataTableHeadRow>
             </DataTableStickyHeader>
             <TableBody>
+              {adding && <NewParticipantRow onClose={() => setAdding(false)} />}
               {participants.isPending ? (
                 <LoadingRows columnCount={columnCount} />
               ) : rows.length === 0 ? (
@@ -134,17 +149,20 @@ export function ParticipantsList() {
                   <p>{t("participants.noMatchHint")}</p>
                 </DataTableEmptyRow>
               ) : (
-                rows.map((participant) => (
+                rows.map((participant, index) => (
                   <TableRow key={participant.id} className={cn(!participant.isActive && "text-placeholder")}>
+                    <TableCell className="bg-muted/40 text-center text-xs text-dim tabular-nums">{(page - 1) * pageSize + index + 1}</TableCell>
                     <TableCell className="font-mono">{participant.code}</TableCell>
-                    <TableCell>{participant.name}</TableCell>
+                    <EditableCell participant={participant} field="name" column={t("participants.columns.name")} schema={participantNameSchema} maxLength={PARTICIPANT_LIMITS.name} />
+                    <EditableCell
+                      participant={participant}
+                      field="department"
+                      column={t("participants.columns.department")}
+                      schema={participantDepartmentSchema}
+                      maxLength={PARTICIPANT_LIMITS.department}
+                    />
                     <TableCell className="text-label-foreground">{formatDate(participant.createdAt)}</TableCell>
-                    <TableCell className="text-label-foreground">{formatDate(participant.updatedAt)}</TableCell>
-                    <TableCell>
-                      <Badge variant={participant.isActive ? "success" : "neutral"} dot>
-                        {participant.isActive ? t("common.active") : t("common.inactive")}
-                      </Badge>
-                    </TableCell>
+                    <StatusCells participant={participant} />
                   </TableRow>
                 ))
               )}
@@ -164,6 +182,7 @@ export function ParticipantsList() {
           />
         </TableCard>
       )}
+      <RosterImportDialog open={importing} onOpenChange={setImporting} />
     </ConsoleCell>
   );
 }

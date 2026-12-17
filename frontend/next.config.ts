@@ -27,13 +27,12 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  // "/" and "/control" open the control panel's main page (paths.home); the draw's pages moved under Scene 04 (/control/draw).
+  // "/" opens the control panel's Home (paths.home); the old Scenes page is Home now, and the old Results page is a Lucky Draw page.
   async redirects() {
     return [
-      { source: "/", destination: "/control/show", permanent: false },
-      { source: "/control", destination: "/control/show", permanent: false },
+      { source: "/", destination: "/control", permanent: false },
+      { source: "/control/show", destination: "/control", permanent: false },
       { source: "/control/results", destination: "/control/draw/results", permanent: false },
-      { source: "/control/settings", destination: "/control/draw/settings", permanent: false },
     ];
   },
   async rewrites() {

@@ -98,23 +98,76 @@ describe('Draws (e2e)', () => {
         const rolling = await ctx.call('POST', '/draws/rerolls', { positions: [0] });
         expect(rolling.status).toBe(201);
         expect(statuses([await ctx.call('PATCH', '/draws/stage', { showCue: 'Prize' })])).toEqual([`409:${ErrorCode.DRAW_REROLL_IN_PROGRESS}`]);
+        expect(statuses([await ctx.call('PATCH', '/draws/stage', { prizeTier: 'Fourth' })])).toEqual([`409:${ErrorCode.DRAW_REROLL_IN_PROGRESS}`]);
     });
 
-    it('fires under the tier on screen, and numbers the next board on from the winners', async () => {
+    it('fires under the prize of the board, and numbers the next board on from the winners', async () => {
         await roster(80);
         await ctx.call('PATCH', '/settings', { winnersPerBoard: 30 });
         await newBoard();
         await ctx.skipWipe();
-        await reveal(1);
-        await ctx.call('PATCH', '/draws/stage', { prizeTier: 'Third' });
-        await reveal(1);
+        await reveal(2);
 
         const first = await live();
-        expect(first.board.cells.slice(0, 2).map((cell: { prizeTier: string }) => cell.prizeTier)).toEqual(['Special', 'Third']);
+        expect(first.board.cells.slice(0, 2).map((cell: { prizeTier: string }) => cell.prizeTier)).toEqual(['Special', 'Special']);
 
         const second = await newBoard();
         expect(second.json.board).toMatchObject({ number: 2, base: 2 });
         expect(second.json.round.winnerCount).toBe(2);
+    });
+
+    it('draws each prize on its own boards from board 1, never giving a winner of one prize another', async () => {
+        await roster(35);
+        await ctx.call('PATCH', '/settings', { winnersPerBoard: 30 });
+        await ctx.call('PATCH', '/draws/stage', { prizeTier: 'Consolation' });
+        await newBoard();
+        await ctx.skipWipe();
+        await reveal(30);
+        const consolation = shownCodes(await ctx.call('GET', '/draws/live'));
+
+        // The fourth prize has no board yet: New Board In makes its board 1, from the people left.
+        const switched = await ctx.call('PATCH', '/draws/stage', { prizeTier: 'Fourth' });
+        expect(switched.json.board).toBeNull();
+        const fourth = await newBoard();
+        expect(fourth.json.board).toMatchObject({ number: 1, base: 0 });
+        expect(fourth.json.board.cells).toHaveLength(5);
+        await ctx.skipWipe();
+        await reveal(5);
+        const state = await ctx.call('GET', '/draws/live');
+        expect(state.json.board.cells.map((cell: { prizeTier: string }) => cell.prizeTier)).toEqual(Array(5).fill('Fourth'));
+        expect(new Set([...consolation, ...shownCodes(state)]).size).toBe(35);
+        expect(state.json.round.winnerCount).toBe(35);
+
+        // Back on the consolation prize, its board is where it was, without its page.
+        await ctx.call('POST', '/draws/boards');
+        const back = await ctx.call('PATCH', '/draws/stage', { prizeTier: 'Consolation' });
+        expect(back.json.board).toMatchObject({ number: 1, revealedCount: 30 });
+        expect(back.json.stage.boardIntro).toBe(false);
+    });
+
+    it('lists every board of a prize with its winners so far, hidden until fired', async () => {
+        await roster(80);
+        await ctx.call('PATCH', '/settings', { winnersPerBoard: 30 });
+        const results = async (prizeTier: string) => (await ctx.call('GET', `/draws/results?prizeTier=${prizeTier}`)).json;
+        expect(await results('Consolation')).toEqual({ prizeTier: 'Consolation', roundNumber: null, boards: [] });
+
+        await ctx.call('PATCH', '/draws/stage', { prizeTier: 'Consolation' });
+        await newBoard();
+        await ctx.skipWipe();
+        await reveal(30);
+        await newBoard();
+        await ctx.skipWipe();
+        await reveal(2);
+
+        const sheet = await results('Consolation');
+        expect(sheet.roundNumber).toBe(1);
+        expect(sheet.boards.map((board: { number: number; revealedCount: number }) => [board.number, board.revealedCount])).toEqual([
+            [1, 30],
+            [2, 2],
+        ]);
+        expect(sheet.boards[1].cells.filter((cell: { code: string | null }) => cell.code)).toHaveLength(2);
+        expect((await results('Fourth')).boards).toEqual([]);
+        expect(statuses([await ctx.call('GET', '/draws/results'), await ctx.call('GET', '/draws/results?prizeTier=Nope')])).toEqual(Array(2).fill(`400:${ErrorCode.DTO_VALIDATION_ERROR}`));
     });
 
     it('never repeats a winner in a round with "no repeat", and boards shrink when the roster runs out', async () => {

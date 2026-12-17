@@ -18,6 +18,8 @@ const PLATE_SPARKS: Spark[] = [[470, 12, 14, 0.3], [540, 62, 11, 1.4], [120, 70,
 const TIER_MARK: Record<PrizeTier, string | "star" | "cup"> = { Special: "star", First: "1", Second: "2", Third: "3", Fourth: "4", Consolation: "cup" };
 
 const WORDS = ["LUCKY", "DRAW"];
+// A prize name longer than this is set smaller, to fit the plate ("NỒI CƠM ĐIỆN KANGAROO").
+const LONG_NAME = 16;
 
 // The letters hop one after another, with a beat between the words.
 const hopDelay = (word: number, letter: number): CSSProperties => ({
@@ -92,7 +94,7 @@ export function DisplayHeader({ visible, tier, prizeName }: DisplayHeaderProps) 
                 <TierMark tier={tier} />
               </div>
             </div>
-            <div className="ld-name relative max-w-full truncate text-[36px] leading-[1.05] font-black uppercase italic">{prizeName}</div>
+            <div className={cn("ld-name relative max-w-full truncate leading-[1.05] font-black uppercase italic", prizeName.length > LONG_NAME ? "text-[28px]" : "text-[36px]")}>{prizeName}</div>
           </div>
         </div>
       </div>

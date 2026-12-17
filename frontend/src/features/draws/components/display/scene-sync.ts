@@ -1,8 +1,9 @@
 import type { DrawCell, DrawShowCue, LiveState } from "@/features/draws/types";
-import type { NameStyle as ApiNameStyle } from "@/types/api";
+import type { NameStyle as ApiNameStyle, BackgroundColor, PrizeTier } from "@/types/api";
 
 import type { NameStyle } from "./engine/card-overlay";
-import type { CardSpec, DrawScene } from "./engine/scene";
+import type { CardSpec, DrawScene, StageTheme } from "./engine/scene";
+import { PRIZE_SHOWCASES, type ShowcasePrize } from "./engine/show/layout";
 import type { ShowCue } from "./engine/show/show-stage";
 
 // Tells the scene what changed between two live snapshots: the scene animates, the backend decides. `previous` is null for
@@ -13,8 +14,17 @@ const NAME_STYLE: Record<ApiNameStyle, NameStyle | "mix"> = { Stamp: "stamp", Ri
 // The show's cues; the board's scene is no cue of the show.
 const SHOW_CUE: Record<DrawShowCue, ShowCue | null> = { Background: "background", Logo: "logo", GiftBox: "box", GiftOpen: "open", Prize: "prize", Board: null };
 
-// The board and the header are on the display only in the board's scene, and not while the page before the board ("BẢNG 02 ·
-// 50 NGƯỜI TRÚNG") is up in their place: New Board In puts it up, New Board Out takes it down.
+// The prize a Prize cue shows: the one on the stage, or the consolation prize when the show has no scene for it.
+export const showcaseOf = (tier: PrizeTier): ShowcasePrize => (tier in PRIZE_SHOWCASES ? (tier as ShowcasePrize) : "Consolation");
+
+// A prize's own colours while its scene shows it (Prize): the fourth prize is steel grey. Everything else, the draw included, takes
+// the background colour of the settings (red unless set otherwise): every prize is drawn on the same board.
+const TIER_THEME: Partial<Record<PrizeTier, StageTheme>> = { Fourth: "steel" };
+const BACKGROUND_THEME: Record<BackgroundColor, StageTheme> = { Red: "red", Steel: "steel" };
+const themeOf = ({ stage, settings }: LiveState): StageTheme => (stage.showCue === "Prize" && TIER_THEME[stage.prizeTier]) || BACKGROUND_THEME[settings.backgroundColor];
+
+// The board and the header are on the display only in the board's scene, and not while the page before the board ("GIẢI KHUYẾN
+// KHÍCH · LƯỢT 2") is up in their place: New Board In puts it up, New Board Out takes it down.
 export const onBoardScene = (state: LiveState) => state.stage.showCue === "Board";
 export const introOnScreen = (state: LiveState) => state.stage.boardIntro && onBoardScene(state) && !!state.board;
 const boardOnScreen = (state: LiveState) => state.stage.boardVisible && onBoardScene(state) && !state.stage.boardIntro;
@@ -62,14 +72,16 @@ export function syncScene(scene: DrawScene, previous: LiveState | null, next: Li
   syncReroll(scene, sameBoard ? previous : null, next);
 }
 
-// A scene starts again whenever its start time moves (the same cue sent again replays it). A display opening mid-scene catches up
-// to where it is.
+// A scene starts again whenever its start time moves (the same cue sent again replays it), or a Prize scene's prize changes. A
+// display opening mid-scene catches up to where it is. The colours follow the prize of the scene.
 function syncShow(scene: DrawScene, previous: LiveState | null, next: LiveState) {
-  const { showCue, showCueAt, showPaused } = next.stage;
-  if (!previous || previous.stage.showCue !== showCue || previous.stage.showCueAt !== showCueAt) {
+  const { showCue, showCueAt, showPaused, prizeTier } = next.stage;
+  const prizeChanged = showCue === "Prize" && previous?.stage.prizeTier !== prizeTier;
+  if (!previous || previous.stage.showCue !== showCue || previous.stage.showCueAt !== showCueAt || prizeChanged) {
     const elapsed = previous ? 0 : Math.max(0, (Date.now() - Date.parse(showCueAt)) / 1000);
-    scene.playShow(SHOW_CUE[showCue], elapsed);
+    scene.playShow(SHOW_CUE[showCue], elapsed, showcaseOf(prizeTier));
   }
+  scene.setTheme(themeOf(next), !previous);
   scene.setShowPaused(showPaused);
 }
 
@@ -80,7 +92,7 @@ function syncIntro(scene: DrawScene, previous: LiveState | null, next: LiveState
   const now = introOnScreen(next);
   if (now && next.board && (!was || previous?.board?.id !== next.board.id)) {
     const elapsed = previous ? 0 : Math.max(0, (Date.now() - Date.parse(next.stage.boardShownAt)) / 1000);
-    scene.introduceBoard(next.board.number, next.board.cells.length, elapsed);
+    scene.introduceBoard(next.board.number, elapsed);
   } else if (was && !now) scene.leaveBoardIntro();
 }
 
